@@ -7,9 +7,10 @@ Feito com [Three.js](https://threejs.org/) em um único arquivo `index.html`, se
 - **← → / A D**: dirigir
 - **↑ / W**: acelerar | **↓ / S / Espaço**: freio
 - **Shift**: nitro (até 300 km/h)
-- **Celular**: toque na metade esquerda ou direita da tela
+- **Celular**: toque na metade esquerda ou direita da tela para virar; botões NITRO e FREIO na tela
 
 ## Recursos
+- Menu com opções gráficas e mecânicas; escolha entre os carros Tuner, Muscle e Luxury
 - Blacklist com 10 rivais, cada um com modelo e adesivos próprios
 - Perseguição policial com 5 níveis de busca (começa após derrotar o primeiro rival)
 - Quase-batidas dão pontos e recarregam o nitro
