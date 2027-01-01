@@ -104,16 +104,28 @@ body.touch #msg{font-size:24px}
 #rg{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-style:normal;font-weight:900;font-size:14px;text-shadow:0 1px 4px #000;white-space:nowrap}
 #bp{position:absolute;right:24px;top:20px;pointer-events:auto;font-size:16px;padding:8px 18px;letter-spacing:2px;background:#0009;color:var(--y);border:2px solid var(--y)}
 #bp:hover{background:var(--y);color:#000}
+#intro{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#introv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
+#introSplash{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
+#introSplash p{max-width:520px;opacity:.9;line-height:1.5;margin:14px 0}
+#bskip{position:absolute;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:3;display:none;font-size:16px;padding:10px 22px;background:#000a;color:var(--y);border:2px solid var(--y)}
+
 </style></head><body>
 <div id="sir"></div><div id="tun"></div><div id="rotate">📱 Vire o celular deitado para jogar melhor</div>
 <div id="hud"><div id="dist"></div><button type="button" id="bp">❚❚ PAUSA</button><div id="msg"></div><div id="sn"></div>
 <div id="bars">NITRO<div class="bar"><div id="nb"></div></div>BUSTED<div class="bar"><div id="bb"></div></div></div>
 <div id="fl"></div><div id="tb"><div class="cluster left"><button type="button" id="bl" aria-label="Virar à esquerda">◀</button><button type="button" id="br" aria-label="Virar à direita">▶</button></div><div class="cluster right"><div class="pedalcol"><button type="button" id="bn" aria-label="Nitro">⚡<small>NITRO</small></button><button type="button" id="bf" aria-label="Frear">🛑<small>FREIO</small></button></div><button type="button" id="bgas" aria-label="Acelerar">▲<small>ACELERAR</small></button></div></div><div id="rad"><i id="rc">🚓</i><i id="rp">🏎️</i><em id="rg"></em></div><div id="spd"><b id="sv">0</b><i>KM/H</i></div></div>
+<div id="intro"><video id="introv" src="intro.mp4" preload="metadata" playsinline></video>
+<div id="introSplash"><h1>STREET<br>PURSUIT</h1>
+<p>2088. Um novo combustível mudou as ruas para sempre. Conheça a história do Nitroil.</p>
+<button type="button" class="mb" id="bplayintro">▶ ASSISTIR INTRODUÇÃO</button>
+<button type="button" class="mb bk" id="bskipintro">PULAR PARA O MENU</button></div>
+<button type="button" id="bskip">PULAR ≫</button></div>
 <div id="ov"><h1>STREET<br>PURSUIT</h1>
 <div id="pm" class="pn"><p id="sub">Derrote o primeiro rival e a polícia entra na perseguição. Ultrapasse os 20 rivais da Blacklist, desvie de sedãs, ônibus, muscle, tuner e carros de luxo no tráfego, ganhe pontos em quase-batidas e sobreviva a níveis de busca cada vez mais pesados.</p>
 <p class="k"><b>←</b> <b>→</b> / <b>A</b> <b>D</b> dirigir &nbsp; <b>↑</b>/<b>W</b> acelerar &nbsp; <b>↓</b>/<b>S</b> freio &nbsp; <b>Shift</b> nitro &nbsp; <b>P/Esc</b> pausar<br>Celular: ◀ ▶ para dirigir e pedais grandes à direita — segure ACELERAR, deslize o polegar para o FREIO ao lado e toque no NITRO acima do freio. Se o rival abrir mais de 750 m, você perde!</p>
 <div id="hs"></div>
-<button type="button" class="mb" id="bj">JOGAR</button><button type="button" class="mb" id="bg">OPÇÕES GRÁFICAS</button><button type="button" class="mb" id="bm">MECÂNICAS</button><button type="button" class="mb" id="rt" style="display:none">TENTAR DE NOVO</button><button type="button" class="mb bk" id="binst" style="display:none">📲 INSTALAR APP</button><p id="ioshint" style="display:none;font-size:14px;margin:4px 0">No iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</p></div>
+<button type="button" class="mb" id="bj">JOGAR</button><button type="button" class="mb" id="bg">OPÇÕES GRÁFICAS</button><button type="button" class="mb" id="bm">MECÂNICAS</button><button type="button" class="mb bk" id="bintro">🎬 REVER INTRODUÇÃO</button><button type="button" class="mb" id="rt" style="display:none">TENTAR DE NOVO</button><button type="button" class="mb bk" id="binst" style="display:none">📲 INSTALAR APP</button><p id="ioshint" style="display:none;font-size:14px;margin:4px 0">No iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</p></div>
 <div id="pp" class="pn"><h2>JOGO PAUSADO</h2>
 <button type="button" class="mb" id="bres">CONTINUAR</button>
 <button type="button" class="mb" id="bp-gfx">OPÇÕES GRÁFICAS</button>
@@ -965,5 +977,25 @@ $('bj').onclick=()=>{applyCar();cards();$('sub').innerHTML=SUB0;showPanel('pc')}
 $('bg').onclick=()=>{gfxBack='pm';showPanel('pg')};
 $('bm').onclick=()=>showPanel('pmc');
 document.querySelectorAll('.bk').forEach(b=>{if(b.id!=='bg-bk'&&b.id!=='bp-menu')b.onclick=()=>{if(st==='over'){$('sub').innerHTML=SUB0;$('rt').style.display='none'}showPanel('pm')}});
+
+// ===== Vídeo de introdução (antes do menu) =====
+const introV=$('introv');
+function endIntro(){try{introV.pause()}catch(e){}
+  $('intro').style.display='none';$('bskip').style.display='none';
+  st='menu';showPanel('pm');$('ov').style.display='flex'}
+function playIntro(){$('intro').style.display='flex';$('introSplash').style.display='none';
+  introV.style.display='block';$('bskip').style.display='block';
+  try{introV.currentTime=0}catch(e){}
+  const pr=introV.play();if(pr&&pr.catch)pr.catch(()=>endIntro())}
+$('bplayintro').onclick=playIntro;
+$('bskipintro').onclick=endIntro;
+$('bskip').onclick=endIntro;
+$('bintro').onclick=playIntro;
+introV.addEventListener('ended',endIntro);
+introV.addEventListener('error',()=>{if($('intro').style.display!=='none'&&introV.style.display==='block')endIntro()});
+addEventListener('keydown',e=>{
+  if($('intro').style.display!=='none'&&introV.style.display==='block'&&
+     (e.code==='Escape'||e.code==='Enter'||e.code==='Space')){e.preventDefault();endIntro()}
+});
 requestAnimationFrame(tick);
 </script></body></html>
