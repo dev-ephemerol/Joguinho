@@ -407,9 +407,9 @@ const BIO=[{n:'CIDADE',g:0x2a2622},{n:'SUBÚRBIO',g:0x34402a},{n:'CAMPO',g:0x2f5
 const gc2=new R.Color();
 function bz(dd){return Math.random()<Math.max(0,Math.min(1,(dd-zoneD)/300))?bi:bo}
 function gcol(){ground.material.color.set(BIO[bo].g).lerp(gc2.set(BIO[bi].g),Math.max(0,Math.min(1,(d+100-zoneD)/300))).multiplyScalar([1,.3,.85][si])}
-function setBio(i){bo=bi;bi=i;zoneD=d+150;if(bo==0&&i>0)cityUntil=zoneD+300;if(i==0)cityUntil=Infinity;
+function setBio(i){bo=bi;bi=i;zoneD=d+150;zoneBounds.push({d:zoneD+150,i});if(bo==0&&i>0)cityUntil=zoneD+300;if(i==0)cityUntil=Infinity;
   if(i==3){farmFrom=zoneD;farmUntil=Infinity}if(bo==3&&i!=3)farmUntil=zoneD+300;
-  if(i==4){desertFrom=zoneD+200;resetTunnels()}gcol();bld.forEach(b=>{if(b.d>d+20)placeB(b)});trees.forEach(t=>{if(t.d>d+20)placeT(t)});lamps.forEach(l=>{if(l.d>d+20)placeL(l)})}
+  if(i==4){desertFrom=zoneD+200;resetTunnels()}gcol();bld.forEach(b=>{if(b.d>d+20)placeB(b)});trees.forEach(t=>{if(t.d>d+20)placeT(t)});lamps.forEach(l=>{if(l.d>d+20)placeL(l)});refreshSceneryAhead()}
 function placeX(b,bi){const r=Math.random();let w,h,l,c,off;
   if(bi==1){w=7+r*5;h=5+Math.random()*4;l=8+Math.random()*5;off=W+7+Math.random()*12;c=[0xd9c9a8,0xb9805a,0xc9d4d8,0x9aa8b8][Math.random()*4|0]}
   else if(bi==2){b.m.visible=false;return}
@@ -620,11 +620,290 @@ function stepTunnels(dt){
   S('tun','opacity',(tunDim*.55).toFixed(2));
 }
 
+// ===== Cenário extra: lojas/bancas/pedestres (cidade), cercados (campo/fazendas),
+// cactos/postos/bolas de feno (deserto) — tudo instanciado e reciclado =====
+const zoneBounds=[];
+function biomeAt(dd){let z=0;for(const b of zoneBounds){if(dd>=b.d)z=b.i;else break}return z}
+const inTunnel=(dd,pad=0)=>tunnels.some(t=>dd>t.start-pad&&dd<t.start+TUN_LEN+pad);
+const _m4=new R.Matrix4(),_q=new R.Quaternion(),_e=new R.Euler(),_v=new R.Vector3(),_sv=new R.Vector3(),_c=new R.Color();
+function setInst(im,i,x,y,z,ry,sx,sy,sz,rx=0,rz=0){_e.set(rx,ry,rz,'YXZ');_q.setFromEuler(_e);
+  _m4.compose(_v.set(x,y,z),_q,_sv.set(sx,sy,sz));im.setMatrixAt(i,_m4)}
+const hideInst=(im,i)=>setInst(im,i,0,-60,0,0,.001,.001,.001);
+function instMesh(geo,mat,n){const im=new R.InstancedMesh(geo,mat,n);im.frustumCulled=false;
+  im.instanceMatrix.setUsage(R.DynamicDrawUsage);scene.add(im);return im}
+const lamWhite=()=>new R.MeshLambertMaterial({color:0xffffff});
+function touchIM(...ims){for(const im of ims){im.instanceMatrix.needsUpdate=true;
+  if(im.instanceColor)im.instanceColor.needsUpdate=true}}
+
+// --- fachadas de lojas (letreiro + vitrines desenhados em canvas) ---
+function facadeTex(name,sign,wall,mall){
+  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+  x.fillStyle=wall;x.fillRect(0,0,256,128);
+  x.fillStyle=sign;x.fillRect(0,0,256,34);
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  let fs=30;x.font='900 '+fs+'px Arial';
+  while(x.measureText(name).width>238&&fs>12){fs-=2;x.font='900 '+fs+'px Arial'}
+  x.fillText(name,128,18);
+  if(mall){ // centro comercial: parede de vidro com reflexos
+    const g=x.createLinearGradient(0,34,0,128);g.addColorStop(0,'#9fd4e8');g.addColorStop(.5,'#3d6a86');g.addColorStop(1,'#22384a');
+    x.fillStyle=g;x.fillRect(8,42,240,78);
+    x.fillStyle='#ffffff55';for(let i=0;i<6;i++){x.beginPath();x.moveTo(20+i*42,120);x.lineTo(52+i*42,42);x.lineTo(66+i*42,42);x.lineTo(34+i*42,120);x.fill()}
+    x.strokeStyle='#dfe8ee';x.lineWidth=3;for(let i=0;i<=6;i++){x.beginPath();x.moveTo(8+i*40,42);x.lineTo(8+i*40,120);x.stroke()}
+    x.fillStyle='#10161c';x.fillRect(108,84,40,36);
+  }else{
+    x.fillStyle='#2b3b4d';x.fillRect(14,58,86,54);x.fillRect(156,58,86,54);   // vitrines
+    x.fillStyle='#ffe9a8';x.fillRect(14,58,86,16);x.fillRect(156,58,86,16);   // luz interna
+    x.fillStyle='#ffffff33';x.fillRect(24,58,16,54);x.fillRect(166,58,16,54);
+    x.strokeStyle='#f2f2f2';x.lineWidth=3;x.strokeRect(14,58,86,54);x.strokeRect(156,58,86,54);
+    x.fillStyle='#1c2733';x.fillRect(108,62,40,58);                            // porta
+    x.fillStyle='#8fb7d8';x.fillRect(112,66,32,30);
+    for(let i=0;i<16;i++){x.fillStyle=i%2?sign:'#ffffff';x.fillRect(i*16,36,16,12)} // toldo listrado
+  }
+  const t=new R.CanvasTexture(c);return t}
+const SHOP_TYPES=[
+  ['PADARIA','#c0392b','#e8dcc8'],['CAFÉ','#6b3b1f','#efe6da'],['MERCADO','#1e7b3c','#e4ead8'],
+  ['FARMÁCIA','#0f6b8a','#eef2f2'],['LIVRARIA','#5b2a86','#e6ddf0'],['CINEMA','#8a1414','#2a2a33'],
+  ['LOJA','#144a8a','#dfe6ee'],['CENTRO COMERCIAL','#123a5e','#cfd8de']];
+const SHOP_N=44,shops=[];
+const shopBodyIM=instMesh(boxGeo(1,1,1),lamWhite(),SHOP_N),
+      shopAwnIM=instMesh(boxGeo(1,1,1),lamWhite(),SHOP_N),
+      shopParkIM=instMesh(new R.PlaneGeometry(1,1).rotateX(-Math.PI/2),new R.MeshBasicMaterial({color:0x333338}),SHOP_N),
+      shopFacadeIMs=SHOP_TYPES.map(t=>instMesh(new R.PlaneGeometry(1,1),
+        new R.MeshBasicMaterial({map:facadeTex(t[0],t[1],t[2],t[0]==='CENTRO COMERCIAL')}),SHOP_N));
+for(let i=0;i<SHOP_N;i++)shops.push({s:i%2?1:-1,slot:i>>1,d:0});
+function placeShop(sh,i){
+  const hide=()=>{hideInst(shopBodyIM,i);hideInst(shopAwnIM,i);hideInst(shopParkIM,i);
+    shopFacadeIMs.forEach(im=>hideInst(im,i));touchIM(shopBodyIM,shopAwnIM,shopParkIM,...shopFacadeIMs)};
+  if(biomeAt(sh.d)!==0)return hide();
+  const mall=sh.slot%11===5;
+  const len=mall?21:13+Math.random()*6;
+  if(nearCross(sh.d,8+len/2))return hide();              // não invade a rua transversal
+  const h=mall?10:4.5+Math.random()*2.5,dep=mall?9:5,front=mall?19:15,s=sh.s,
+        ry=-Math.atan(slope(sh.d)),cx=curve(sh.d);
+  setInst(shopBodyIM,i,cx+s*(front+dep/2),h/2,-sh.d,ry,dep,h,len);
+  shopBodyIM.setColorAt(i,_c.set(mall?0xb9c4cc:[0xd8cfc0,0xcbb59a,0xb9c2cc,0xd9c9a8,0xc4b8d8][Math.random()*5|0]));
+  const ti=mall?7:Math.random()*7|0;
+  shopFacadeIMs.forEach((im,k)=>{if(k===ti)
+    setInst(im,i,cx+s*(front-.06),h/2,-sh.d,ry+(s>0?-Math.PI/2:Math.PI/2),len,h,1);
+    else hideInst(im,i)});
+  if(mall){hideInst(shopAwnIM,i);
+    setInst(shopParkIM,i,cx+s*16.7,.03,-sh.d,ry,4.6,1,len)}     // estacionamento na frente
+  else{hideInst(shopParkIM,i);
+    setInst(shopAwnIM,i,cx+s*(front-.8),3.05,-sh.d,ry,1.7,.14,len*.92);
+    shopAwnIM.setColorAt(i,_c.set(SHOP_TYPES[ti][1]))}
+  touchIM(shopBodyIM,shopAwnIM,shopParkIM,...shopFacadeIMs)}
+
+// --- bancas de jornal na calçada ---
+const NEWS_N=16,news=[];
+const newsTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#274b73';x.fillRect(0,0,256,30);x.fillStyle='#fff';x.font='900 24px Arial';
+  x.textAlign='center';x.fillText('BANCA DE JORNAIS',128,22);
+  const cols=['#e74c3c','#f5c400','#2fae4f','#1e90ff','#ff7a1a','#b04ae0','#f2f2f2','#17a2a2'];
+  for(let r=0;r<3;r++)for(let i=0;i<8;i++){x.fillStyle=cols[(i+r*3)%8];
+    x.fillRect(8+i*30,38+r*30,26,26);x.fillStyle='#fff';x.fillRect(8+i*30,38+r*30,26,7)}
+  return new R.CanvasTexture(c)})();
+const newsBodyIM=instMesh(boxGeo(1,1,1),lamWhite(),NEWS_N),
+      newsRoofIM=instMesh(boxGeo(1,1,1),lamWhite(),NEWS_N),
+      newsFrontIM=instMesh(new R.PlaneGeometry(1,1),new R.MeshBasicMaterial({map:newsTex}),NEWS_N);
+for(let i=0;i<NEWS_N;i++)news.push({s:i%2?1:-1,d:0});
+function placeNews(nw,i){
+  if(biomeAt(nw.d)!==0||nearCross(nw.d,10)){
+    hideInst(newsBodyIM,i);hideInst(newsRoofIM,i);hideInst(newsFrontIM,i);
+    return touchIM(newsBodyIM,newsRoofIM,newsFrontIM)}
+  const s=nw.s,ry=-Math.atan(slope(nw.d)),cx=curve(nw.d)+s*13.7;
+  setInst(newsBodyIM,i,cx,1.25,-nw.d,ry,1.7,2.5,2.8);
+  newsBodyIM.setColorAt(i,_c.set(0x3a5a7a));
+  setInst(newsRoofIM,i,cx,2.62,-nw.d,ry,2.3,.18,3.4);
+  newsRoofIM.setColorAt(i,_c.set(0xf5c400));
+  setInst(newsFrontIM,i,curve(nw.d)+s*12.83,1.25,-nw.d,ry+(s>0?-Math.PI/2:Math.PI/2),2.8,2.5,1);
+  touchIM(newsBodyIM,newsRoofIM,newsFrontIM)}
+
+// --- pessoas caminhando nas calçadas da cidade ---
+const PED_N=26,peds=[];
+const legGeo=new R.BoxGeometry(.16,.95,.18);legGeo.translate(0,-.475,0);
+const armGeo=new R.BoxGeometry(.13,.62,.15);armGeo.translate(0,-.31,0);
+const pedTorsoIM=instMesh(boxGeo(.42,.62,.24),lamWhite(),PED_N),
+      pedHeadIM=instMesh(new R.SphereGeometry(.17,10,8),lamWhite(),PED_N),
+      pedLegIM=instMesh(legGeo,lamWhite(),PED_N*2),
+      pedArmIM=instMesh(armGeo,lamWhite(),PED_N*2);
+const PED_SHIRTS=[0xe74c3c,0x1e90ff,0xf5c400,0x2fae4f,0xff7a1a,0xf2f2f2,0xb04ae0,0x17a2a2],
+      PED_PANTS=[0x2a3550,0x222226,0x5a4632,0x3d5a80,0x666a70],
+      PED_SKIN=[0xf0c8a0,0xd9a066,0xa06a42,0x6e4630];
+for(let i=0;i<PED_N;i++)peds.push({d:0,s:1,dir:1,xo:13,sp:1.4,ph:Math.random()*7,sc:1});
+function respawnPed(p,ahead){
+  p.s=Math.random()<.5?-1:1;p.dir=Math.random()<.5?-1:1;
+  p.xo=12.45+Math.random()*.35;p.sp=1.1+Math.random()*.8;p.sc=.92+Math.random()*.14;
+  p.d=ahead?d+30+Math.random()*390:Math.random()*420;
+  const i=peds.indexOf(p);
+  pedTorsoIM.setColorAt(i,_c.set(PED_SHIRTS[Math.random()*PED_SHIRTS.length|0]));
+  pedArmIM.setColorAt(i*2,_c);pedArmIM.setColorAt(i*2+1,_c);
+  pedHeadIM.setColorAt(i,_c.set(PED_SKIN[Math.random()*PED_SKIN.length|0]));
+  _c.set(PED_PANTS[Math.random()*PED_PANTS.length|0]);
+  pedLegIM.setColorAt(i*2,_c);pedLegIM.setColorAt(i*2+1,_c)}
+function hidePed(i){hideInst(pedTorsoIM,i);hideInst(pedHeadIM,i);
+  hideInst(pedLegIM,i*2);hideInst(pedLegIM,i*2+1);hideInst(pedArmIM,i*2);hideInst(pedArmIM,i*2+1)}
+function stepPeds(dt){
+  peds.forEach((p,i)=>{
+    if(biomeAt(p.d)!==0||p.d<d-25||p.d>d+450){
+      if(biomeAt(d+160)===0)respawnPed(p,true);else{hidePed(i);return}}
+    p.d+=p.dir*p.sp*dt;
+    const sl=slope(p.d),inv=1/Math.hypot(sl,1),
+          fx=sl*inv*p.dir,fz=-inv*p.dir,          // direção da caminhada
+          rx=-fz,rz=fx,                            // perpendicular (ombros/quadril)
+          cx=curve(p.d)+p.s*p.xo,cz=-p.d,
+          bob=Math.abs(Math.sin(time*p.sp*3.4+p.ph))*.05*p.sc,
+          swing=Math.sin(time*p.sp*3.4+p.ph)*.55,
+          yaw=Math.atan2(-fx,-fz);
+    setInst(pedTorsoIM,i,cx,(1.28+bob)*p.sc,cz,yaw,p.sc,p.sc,p.sc);
+    setInst(pedHeadIM,i,cx,(1.78+bob)*p.sc,cz,yaw,p.sc,p.sc,p.sc);
+    [-1,1].forEach((sd,k)=>{
+      setInst(pedLegIM,i*2+k,cx+rx*sd*.11*p.sc,(.97+bob)*p.sc,cz+rz*sd*.11*p.sc,
+        yaw,p.sc,p.sc,p.sc,swing*sd);
+      setInst(pedArmIM,i*2+k,cx+rx*sd*.29*p.sc,(1.54+bob)*p.sc,cz+rz*sd*.29*p.sc,
+        yaw,p.sc,p.sc,p.sc,-swing*sd*.8)});
+  });
+  touchIM(pedTorsoIM,pedHeadIM,pedLegIM,pedArmIM)}
+
+// --- cercados de fazenda dos dois lados (campo e fazendas) ---
+const FENCE_SEG=6,FENCE_N=92;
+const fencePostIM=instMesh(boxGeo(.18,1.3,.18),lamWhite(),FENCE_N*2),
+      fenceRailIM=instMesh(boxGeo(.09,.15,1),lamWhite(),FENCE_N*4);
+let lastFenceBase=null;
+function updateFences(force){
+  const base=Math.floor((d-36)/FENCE_SEG)*FENCE_SEG;
+  if(base===lastFenceBase&&!force)return;
+  lastFenceBase=base;
+  [-1,1].forEach((s,si)=>{
+    for(let i=0;i<FENCE_N;i++){
+      const dd=base+i*FENCE_SEG,mid=dd+FENCE_SEG/2,z=biomeAt(mid),
+            vis=z===2||z===3,pi=si*FENCE_N+i;
+      if(!vis){hideInst(fencePostIM,pi);
+        hideInst(fenceRailIM,pi*2);hideInst(fenceRailIM,pi*2+1);continue}
+      const col=z===3?0xe8e2d4:0x7a5a38;   // fazendas: cerca branca; campo: madeira
+      setInst(fencePostIM,pi,curve(dd)+s*(roadHalfAt(dd)+2.3),.65,-dd,
+        -Math.atan(slope(dd)),1,1,1);
+      fencePostIM.setColorAt(pi,_c.set(col));
+      [.62,1.02].forEach((y,k)=>{
+        setInst(fenceRailIM,pi*2+k,curve(mid)+s*(roadHalfAt(mid)+2.3),y,-mid,
+          -Math.atan(slope(mid)),1,1,FENCE_SEG+.4);
+        fenceRailIM.setColorAt(pi*2+k,_c.set(col))});
+    }});
+  touchIM(fencePostIM,fenceRailIM)}
+
+// --- cactos do deserto ---
+const CACT_N=48,cacti=[];
+const cactusTrunkGeo=new R.CylinderGeometry(.3,.38,1,7);cactusTrunkGeo.translate(0,.5,0);
+const cactusArmVGeo=new R.CylinderGeometry(.15,.17,1,6);cactusArmVGeo.translate(0,.5,0);
+const cactusArmHGeo=new R.CylinderGeometry(.14,.14,1,6);cactusArmHGeo.rotateZ(Math.PI/2);
+const cactusTrunkIM=instMesh(cactusTrunkGeo,lamWhite(),CACT_N),
+      cactusArmVIM=instMesh(cactusArmVGeo,lamWhite(),CACT_N*2),
+      cactusArmHIM=instMesh(cactusArmHGeo,lamWhite(),CACT_N*2);
+for(let i=0;i<CACT_N;i++)cacti.push({d:0,s:1,x:24,h:3,rot:0,arms:2});
+function placeCactus(c,i){
+  if(biomeAt(c.d)!==4||inTunnel(c.d,15)){
+    hideInst(cactusTrunkIM,i);hideInst(cactusArmVIM,i*2);hideInst(cactusArmVIM,i*2+1);
+    hideInst(cactusArmHIM,i*2);hideInst(cactusArmHIM,i*2+1);
+    return touchIM(cactusTrunkIM,cactusArmVIM,cactusArmHIM)}
+  const cx=curve(c.d)+c.s*c.x,cz=-c.d,sc=.8+Math.random()*.5,
+        green=[0x2e7d32,0x357a3a,0x2a6b46,0x4a8a3a][Math.random()*4|0];
+  setInst(cactusTrunkIM,i,cx,0,cz,c.rot,sc,c.h,sc);
+  cactusTrunkIM.setColorAt(i,_c.set(green));
+  [-1,1].forEach((sd,k)=>{
+    if(k>=c.arms){hideInst(cactusArmVIM,i*2+k);hideInst(cactusArmHIM,i*2+k);return}
+    const hy=c.h*(.45+.18*k),ox=Math.cos(c.rot)*sd*.62*sc,oz=-Math.sin(c.rot)*sd*.62*sc;
+    setInst(cactusArmHIM,i*2+k,cx+ox*.55,hy,cz+oz*.55,c.rot,.75*sc,sc,sc);
+    cactusArmHIM.setColorAt(i*2+k,_c.set(green));
+    setInst(cactusArmVIM,i*2+k,cx+ox,hy,cz+oz,c.rot,sc,c.h*.34,sc);
+    cactusArmVIM.setColorAt(i*2+k,_c.set(green))});
+  touchIM(cactusTrunkIM,cactusArmVIM,cactusArmHIM)}
+function rollCactus(c){c.s=Math.random()<.5?-1:1;c.x=16+Math.random()*34;
+  c.h=2.2+Math.random()*2.6;c.rot=Math.random()*Math.PI;c.arms=Math.random()<.35?1:2}
+
+// --- postos de combustível de beira de estrada (Nitroil) ---
+const gasSignTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#f5c400';x.fillRect(0,0,256,128);x.strokeStyle='#111';x.lineWidth=8;x.strokeRect(4,4,248,120);
+  x.fillStyle='#111';x.textAlign='center';x.font='900 52px Arial';x.fillText('NITROIL',128,58);
+  x.font='900 30px Arial';x.fillText('POSTO 24H',128,102);
+  return new R.CanvasTexture(c)})();
+const stations=[];
+function mkStation(){
+  const g=new R.Group();
+  const B=(w,h,l,c,x,y,z,mat)=>{const m=new R.Mesh(boxGeo(w,h,l),
+    mat||new R.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m};
+  const fore=new R.Mesh(new R.PlaneGeometry(24,26).rotateX(-Math.PI/2),
+    new R.MeshBasicMaterial({color:0x3a3a3e}));fore.position.set(-2,.02,0);g.add(fore);
+  B(9,4.6,15,0xe8e2d4,6,2.3,0);                                   // loja do posto
+  B(9.4,.5,15.4,0xf5c400,6,4.85,0);                               // faixa amarela do teto
+  const glass=new R.Mesh(new R.PlaneGeometry(13,2.6),
+    new R.MeshBasicMaterial({color:0x9fd4e8}));
+  glass.position.set(1.45,1.9,0);glass.rotation.y=-Math.PI/2;g.add(glass);
+  B(11,.4,17,0xf2f2f2,-4,5.4,0);                                  // cobertura das bombas
+  B(11.2,.55,17.2,0xf5c400,-4,5.15,0);
+  [[-8.6,-7.6],[-8.6,7.6],[.6,-7.6],[.6,7.6]].forEach(([x,z])=>B(.35,5.2,.35,0x888e94,x,2.6,z));
+  [-4.5,0,4.5].forEach(z=>{B(.8,1.5,.6,0xd01818,-4,.75,z);B(.85,.3,.65,0xf5c400,-4,1.62,z)}); // bombas
+  const pole=new R.Mesh(new R.CylinderGeometry(.14,.14,8.5,8),
+    new R.MeshLambertMaterial({color:0x555a60}));
+  pole.position.set(-10,4.25,9.5);g.add(pole);
+  const sign=new R.Mesh(new R.PlaneGeometry(5,2.5),
+    new R.MeshBasicMaterial({map:gasSignTex,side:R.DoubleSide}));
+  sign.position.set(-10,7.6,9.5);sign.rotation.y=-Math.PI/2;g.add(sign);
+  g.visible=false;scene.add(g);
+  return{g,d:0,s:1}}
+for(let i=0;i<4;i++)stations.push(mkStation());
+function placeStation(st){
+  if(inTunnel(st.d,70))st.d+=360;                                 // nunca dentro do túnel
+  st.g.visible=biomeAt(st.d)===4;
+  st.g.position.set(curve(st.d)+st.s*27,0,-st.d);
+  st.g.rotation.y=-Math.atan(slope(st.d))+(st.s>0?0:Math.PI)}
+
+// --- bolas de feno rolando pela pista (sem colisão) ---
+const weeds=[];
+for(let i=0;i<6;i++){
+  const m=new R.Mesh(new R.IcosahedronGeometry(.55,1),
+    new R.MeshBasicMaterial({color:0xc9a86a,wireframe:true}));
+  m.visible=false;scene.add(m);
+  weeds.push({m,active:false,wait:Math.random()*8,x:0,d:0,vx:0,vd:0,ph:Math.random()*7})}
+function stepWeeds(dt){
+  const desert=biomeAt(d+60)===4;
+  for(const w of weeds){
+    if(!w.active){
+      w.m.visible=false;w.wait-=dt;
+      if(desert&&w.wait<=0){w.active=true;const dir=Math.random()<.5?-1:1;
+        w.x=-20*dir;w.vx=dir*(6+Math.random()*5);w.vd=(Math.random()-.5)*4;
+        w.d=d+70+Math.random()*220;w.m.visible=true}
+      continue}
+    w.x+=w.vx*dt;w.d+=w.vd*dt;
+    w.m.position.set(curve(w.d)+w.x,.55+Math.abs(Math.sin(time*3+w.ph))*.45,-w.d);
+    w.m.rotation.z-=w.vx*dt/.55;w.m.rotation.x+=w.vd*dt/.55;
+    if(Math.abs(w.x)>25||w.d<d-30){w.active=false;w.wait=3+Math.random()*9;w.m.visible=false}}}
+
+// --- ciclo de vida do cenário extra ---
+function resetScenery(){
+  shops.forEach((sh,i)=>{sh.d=-10+sh.slot*22+(sh.s>0?11:0);placeShop(sh,i)});
+  news.forEach((nw,i)=>{nw.d=25+i*30;placeNews(nw,i)});
+  cacti.forEach((c,i)=>{c.d=i*18+Math.random()*10;rollCactus(c);placeCactus(c,i)});
+  stations.forEach((st,i)=>{st.d=700+i*950;st.s=i%2?1:-1;placeStation(st)});
+  peds.forEach(p=>respawnPed(p,false));
+  weeds.forEach(w=>{w.active=false;w.wait=2+Math.random()*8;w.m.visible=false});
+  lastFenceBase=null;updateFences(true)}
+function refreshSceneryAhead(){
+  shops.forEach((sh,i)=>{if(sh.d>d+10)placeShop(sh,i)});
+  news.forEach((nw,i)=>{if(nw.d>d+10)placeNews(nw,i)});
+  cacti.forEach((c,i)=>{if(c.d>d+10)placeCactus(c,i)});
+  stations.forEach(st=>placeStation(st));
+  updateFences(true)}
+function stepScenery(dt){
+  shops.forEach((sh,i)=>{if(sh.d<d-40){sh.d+=484;placeShop(sh,i)}});
+  news.forEach((nw,i)=>{if(nw.d<d-40){nw.d+=480;placeNews(nw,i)}});
+  cacti.forEach((c,i)=>{if(c.d<d-40){c.d+=864;rollCactus(c);placeCactus(c,i)}});
+  stations.forEach(st=>{if(st.d<d-60){st.d+=3800;st.s*=-1;placeStation(st)}});
+  stepPeds(dt);stepWeeds(dt);updateFences(false)}
+
 const O={gq:innerWidth<800?1:2,gd:1,gf:1,df:1,sn2:1,dn:1,snd:1,fs:1,aa:0};
 function reset(){bi=bo=0;zoneD=0;cityUntil=Infinity;farmFrom=Infinity;farmUntil=-Infinity;desertFrom=Infinity;resetCross();resetTunnels();d=0;p=3;v=0;lv=0;nit=1;bust=0;cops[0].d=-45;cops[1].d=-90;cops.forEach(c=>{c.p=3;c.m.visible=false});score=0;combo=1;comboT=0;rank=20;heat=1;hp=1;rv.d=250;rv.x=4.5;rv.o=0;setRv();slow=0;ctm=0;stuckT=0;rvWarn=0;rv.sn=rv.au=0;overDone=0;msgT=0;snT=0;fl=0;spin=0;hc=0;rc=0;keys={};btnSteer=touchGas=touchBrake=touchNitro=0;$('sir').style.opacity=0;obs.forEach(spawnO);itm.forEach((it,i)=>{it.d=560+i*220;it.x=[-9,-3,3,9][i%4];rk(it)});camX=3;shake=0;touch=0;touchOn=0;
   const maxT=[8,14,18][O.dn];traf.forEach(t=>{if(t.ix<maxT){t.m.visible=true;if(t.m.parent!==scene)scene.add(t.m);spawn(t,560)}else{t.m.visible=false;if(t.m.parent===scene)scene.remove(t.m);t.d=1e9;t.s=0}});
   bld.forEach(b=>{b.d=-20+b.slot*22+Math.random()*6;placeB(b)});
-  lamps.forEach((l,i)=>{l.d=-20+(i>>1)*45;placeL(l)});trees.forEach((t,i)=>{t.d=-20+(i>>1)*14+Math.random()*6;placeT(t)})}
+  lamps.forEach((l,i)=>{l.d=-20+(i>>1)*45;placeL(l)});trees.forEach((t,i)=>{t.d=-20+(i>>1)*14+Math.random()*6;placeT(t)});zoneBounds.length=0;resetScenery()}
 const SC=[{n:'Pôr do sol',s:['#27364f','#7d7a82','#e0914f','#e0914f'],f:0xd08c52,fd:[50,400],h:1.15,u:.9,g:0x2a2622,b:0xffffff,l:1},
 {n:'Noite',s:['#05070f','#0b1226','#1c2a4a','#1c2a4a'],f:0x0b1226,fd:[30,300],h:.6,u:.25,g:0x0c0d12,b:0x7a84b8,l:1.7},
 {n:'Neblina',s:['#6f7780','#9aa1a8','#b9bec2','#b9bec2'],f:0xaab0b5,fd:[10,170],h:1,u:.3,g:0x2d2f31,b:0xaaaaaa,l:.6}];
@@ -869,7 +1148,7 @@ function stepInner(dt,drawIt=true,totalDt=dt){
   const on=Math.sin(time*14)>0;[cop,cop2].forEach(c=>{c.userData.r.color.set(on?0xff2020:0x330000);c.userData.b.color.set(on?0x330000:0x2050ff)});
   S('sir','background',`radial-gradient(transparent 45%,${on?'rgba(255,30,30,.6)':'rgba(40,90,255,.6)'})`);S('sir','opacity',gap<50?(0.85*(1-gap/50)).toFixed(2):'0');
   // recicla cenário
-  bld.forEach(b=>{if(b.d<d-40){b.d+=BL;placeB(b)}});lamps.forEach(l=>{if(l.d<d-40){l.d+=LL;placeL(l)}});trees.forEach(t=>{if(t.d<d-40){t.d+=TL;placeT(t)}});
+  bld.forEach(b=>{if(b.d<d-40){b.d+=BL;placeB(b)}});lamps.forEach(l=>{if(l.d<d-40){l.d+=LL;placeL(l)}});trees.forEach(t=>{if(t.d<d-40){t.d+=TL;placeT(t)}});stepScenery(dt);
   if(osc&&gn&&ac){const g=v/15,freq=55+(g%1)*110+(g|0)*18+(nx?25:0);osc.frequency.setTargetAtTime(freq,ac.currentTime,.04);gn.gain.setTargetAtTime(play&&O.snd?.05:0,ac.currentTime,.05)}
   // HUD
   T('sv',Math.round(v*3.6));S('rc','left',(88-88*Math.min(gap,150)/150).toFixed(0)+'%');T('rg',(gap>900?'SEM POLÍCIA':Math.round(gap)+' m')+(slow>0?' ⏱':''));S('rg','color',gap<25?'#ff4040':gap<60?'#ffd24a':'#7dff7d');
