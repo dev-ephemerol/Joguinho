@@ -130,17 +130,30 @@ function addShadow(g,w,l,op=.78){
 }
 
 const ribMats=[];
-function ribbon(off,hw,col,dash,y){
-  const n=(N+1)*2,pos=new Float32Array(n*3),geo=new R.BufferGeometry();geo.setAttribute('position',new R.BufferAttribute(pos,3));
-  const A=[],B=[];for(let i=0;i<N;i++){const a=i*2,q=[a,a+1,a+2,a+1,a+3,a+2];if(dash)(i%2?B:A).push(...q);else{A.push(...q);B.push(...q)}}
-  const ia=new R.BufferAttribute(new Uint16Array(A),1),ib=new R.BufferAttribute(new Uint16Array(B),1);geo.index=ia;
+function ribbon(off,hw,col,dash,y,gap=0,seg=L){
+  // gap>0: interrompe a fita nos cruzamentos da cidade (calçada/linhas não atravessam a transversal)
+  const nSeg=Math.round(N*L/seg),n=(nSeg+1)*2,pos=new Float32Array(n*3),
+        geo=new R.BufferGeometry();geo.setAttribute('position',new R.BufferAttribute(pos,3));
+  const idx=new R.BufferAttribute(new Uint16Array(nSeg*6),1);geo.index=idx;
   const m=new R.Mesh(geo,new R.MeshBasicMaterial({color:col,side:R.DoubleSide}));m.frustumCulled=false;scene.add(m);ribMats.push([m.material,col]);
-  return(base,par)=>{for(let i=0;i<=N;i++){const dd=base+i*L,cx=curve(dd)+off,o=i*6;
-    pos[o]=cx-hw;pos[o+1]=y;pos[o+2]=-dd;pos[o+3]=cx+hw;pos[o+4]=y;pos[o+5]=-dd}
-    geo.attributes.position.needsUpdate=true;geo.index=par?ib:ia}}
-const rib=[ribbon(0,W,0x2b2b30,0,0),ribbon(-W-1,1,0x5a554e,0,.12),ribbon(W+1,1,0x5a554e,0,.12),
-  ribbon(-W+.6,.18,0xe8e8e8,0,.04),ribbon(W-.6,.18,0xe8e8e8,0,.04),ribbon(0,.15,0xf5c400,0,.04),
-  ribbon(-6,.1,0xdddddd,1,.04),ribbon(6,.1,0xdddddd,1,.04)];
+  return(base)=>{
+    for(let i=0;i<=nSeg;i++){const dd=base+i*seg,cx=curve(dd)+off,o=i*6;
+      pos[o]=cx-hw;pos[o+1]=y;pos[o+2]=-dd;pos[o+3]=cx+hw;pos[o+4]=y;pos[o+5]=-dd}
+    let c=0;const arr=idx.array;
+    for(let i=0;i<nSeg;i++){
+      const dd=base+i*seg,center=dd+seg/2;
+      if(dash&&Math.floor(dd/8)%2)continue;
+      if(gap){const cd=Math.round(center/180)*180;
+        if(cd>=180&&cd<cityUntil&&Math.abs(center-cd)<gap+seg/2)continue}
+      const a=i*2;arr[c++]=a;arr[c++]=a+1;arr[c++]=a+2;arr[c++]=a+1;arr[c++]=a+3;arr[c++]=a+2;
+    }
+    geo.setDrawRange(0,c);idx.needsUpdate=true;
+    geo.attributes.position.needsUpdate=true}}
+const rib=[ribbon(0,W,0x2b2b30,0,0),
+  ribbon(-W-1,1,0x5a554e,0,.12,9,2),ribbon(W+1,1,0x5a554e,0,.12,9,2),
+  ribbon(-W+.6,.18,0xe8e8e8,0,.04,8,2),ribbon(W-.6,.18,0xe8e8e8,0,.04,8,2),
+  ribbon(0,.15,0xf5c400,0,.04,8,2),
+  ribbon(-6,.1,0xdddddd,1,.04,8,2),ribbon(6,.1,0xdddddd,1,.04,8,2)];
 
 // prédios com janelas acesas
 const bmats=[0,1,2,3].map(s=>new R.MeshBasicMaterial({map:btex(s)})),bmat=bmats[0],bgeo=new R.BoxGeometry(1,1,1),
