@@ -1,7 +1,6 @@
 # Street Pursuit 🏎️🚓
 
-Jogo de corrida 3D no navegador, inspirado em Need for Speed: Most Wanted (2005).
-Feito com [Three.js](https://threejs.org/), sem build: `index.html`, `three.min.js` (reserva) e `sw.js`.
+Jogo de corrida 3D no navegador.
 
 ## Como jogar
 - **← → / A D**: dirigir
