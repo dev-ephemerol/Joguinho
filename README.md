@@ -7,7 +7,7 @@ Feito com [Three.js](https://threejs.org/), sem build: `index.html`, `three.min.
 - **← → / A D**: dirigir
 - **↑ / W**: acelerar | **↓ / S / Espaço**: freio
 - **Shift**: nitro (até 300 km/h)
-- **Celular**: toque na metade esquerda ou direita da tela para virar; botões NITRO e FREIO na tela
+- **Celular**: botões na tela para direção, acelerador, freio, nitro e pausa
 
 ## Recursos
 - Menu com opções gráficas e mecânicas; escolha entre os carros Tuner, Muscle e Luxury
@@ -20,7 +20,10 @@ Feito com [Three.js](https://threejs.org/), sem build: `index.html`, `three.min.
 - Placar com os 5 melhores resultados salvos no navegador
 
 ## Rodar localmente
-Abra o `index.html` no navegador (precisa de internet para carregar o Three.js pela CDN).
+Abra o `index.html` no navegador (sem internet, usa a cópia local `three.min.js`).
 
 ## Publicar no GitHub Pages
 Settings → Pages → Deploy from a branch → `main` / `(root)`.
+
+## Ficha técnica
+Veja [FICHA_TECNICA.md](FICHA_TECNICA.md).
