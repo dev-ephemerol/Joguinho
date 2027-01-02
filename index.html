@@ -561,7 +561,107 @@ const garage=(()=>{const g=new R.Group();
   const luz2=new R.PointLight(0xdfe8ff,.55,26);luz2.position.set(-6,4.6,6);g.add(luz2);
   g.visible=false;scene.add(g);return g})();
 
-const playerModels=['tuner','muscle','luxo'].map(t=>{const m=buildVehicle(t,0x888888);scene.remove(m);me.add(m);return m});
+
+// ===== Carros do jogador (modelados a partir das referências do Ayrton) =====
+function buildPlayerCar(kind){
+  const g=new R.Group();g.userData.wheels=[];g.userData.paint=[];
+  g.userData.accent=[];g.userData.accentFixed=true;
+  const M=c=>new R.MeshLambertMaterial({color:c}),
+        B=c=>new R.MeshBasicMaterial({color:c});
+  const paint=M(kind==='tuner'?0xf4f6f8:kind==='muscle'?0x17181c:0xd81e26),
+        glass=new R.MeshPhongMaterial({color:0x14202c,shininess:110,specular:0x9fc4e0}),
+        black=M(0x101114),chrome=new R.MeshPhongMaterial({color:0xc9ced6,shininess:90,specular:0xffffff}),
+        blue=B(0x1450e0),white=B(0xf5f5f5),lampH=B(0xeaf4ff),lampR=B(0xd01818);
+  const box=(w,h,l,mat,x,y,z,rx=0,rz=0)=>{const m=new R.Mesh(boxGeo(w,h,l),mat);
+    m.position.set(x,y,z);m.rotation.x=rx;m.rotation.z=rz;g.add(m);return m};
+  const wheel=(x,z,r,spokes)=>{
+    const wg=new R.Group();wg.position.set(x,r,z);wg.rotation.order='YXZ';
+    const tire=new R.Mesh(new R.CylinderGeometry(r,r,.34,22).rotateZ(Math.PI/2),
+      M(0x0c0c0e));wg.add(tire);
+    const rim=new R.Mesh(new R.CylinderGeometry(r*.66,r*.66,.36,22).rotateZ(Math.PI/2),
+      M(0x2a2d33));wg.add(rim);
+    for(let i=0;i<spokes;i++){const sp=new R.Mesh(boxGeo(.38,r*1.24,.1),chrome);
+      sp.rotation.x=i*Math.PI/spokes;wg.add(sp)}
+    const hub=new R.Mesh(new R.CylinderGeometry(r*.2,r*.2,.4,12).rotateZ(Math.PI/2),
+      chrome);wg.add(hub);
+    g.add(wg);g.userData.wheels.push({m:wg,r,front:z<0});return wg};
+  const arch=(x,z,r)=>{const m=new R.Mesh(new R.CircleGeometry(r*1.18,22),black);
+    m.position.set(x,r*1.02,z);m.rotation.y=x>0?Math.PI/2:-Math.PI/2;g.add(m)};
+  let W,L,wz,r;
+  if(kind==='tuner'){W=2.06;L=4.62;wz=1.46;r=.37;
+    g.add(profileMesh([[-2.31,.3],[-2.31,.94],[-1.5,1.0],[1.25,.96],[2.1,.9],[2.31,.72],[2.31,.3]],W,paint,.05));
+    g.add(profileMesh([[-1.0,.92],[-.62,1.44],[.52,1.44],[1.08,.92]],1.72,glass,.04));
+    box(1.6,.07,1.24,black,0,1.47,-.05);                       // teto preto
+    [-1,1].forEach(sd=>{
+      // listras azuis rentes à lateral, em trechos que param nos para-lamas
+      // (não entram nos pneus nem sobressaem da carroceria)
+      [[-2.07,.3],[0,1.96]].forEach(([zc,zl])=>{
+        box(.02,.18,zl,blue,sd*(W/2+.006),.6,zc);              // listra azul grossa
+        box(.02,.09,zl,blue,sd*(W/2+.006),.38,zc)});           // listra azul fina
+      box(.02,.09,.3,blue,sd*(W/2+.006),.38,2.07);             // fina atrás do pneu
+      box(.02,.2,.42,blue,sd*(W/2+.006),.78,2.02,-.5);         // corte azul traseiro
+      box(.36,.16,.06,lampH,sd*.72,.74,-2.33);                 // faróis retangulares
+      box(.5,.18,.06,lampR,sd*.68,.76,2.33);
+      box(.05,.05,.3,chrome,sd*(W/2+.02),.86,-.15);            // maçanetas
+      box(.05,.05,.3,chrome,sd*(W/2+.02),.86,.75);
+      box(.16,.05,.05,black,sd*(W/2+.05),1.02,-.85);
+      box(.07,.18,.36,paint,sd*(W/2+.13),1.06,-.85);           // espelhos
+      arch(sd*(W/2+.01),wz,r);arch(sd*(W/2+.01),-wz,r);
+      wheel(sd*(W/2-.12),wz,r,5);wheel(sd*(W/2-.12),-wz,r,5)});
+    box(1.0,.3,.07,black,0,.66,-2.33);                         // grade
+    box(1.5,.22,.07,black,0,.38,-2.32);
+    box(.56,.17,.05,white,0,.55,2.34);
+    [-1,1].forEach(sd=>box(.11,.5,.14,black,sd*.72,1.28,2.02));
+    box(W+.24,.07,.52,white,0,1.56,2.02);                      // aerofólio grande
+    [-1,1].forEach(sd=>box(.06,.3,.56,blue,sd*(W/2+.12),1.5,2.02)); // placas azuis
+  }else if(kind==='muscle'){W=2.12;L=4.82;wz=1.54;r=.39;
+    g.add(profileMesh([[-2.41,.3],[-2.41,1.0],[-1.55,1.06],[1.2,1.0],[2.12,.92],[2.41,.72],[2.41,.3]],W,paint,.05));
+    g.add(profileMesh([[-1.28,.96],[-.68,1.46],[.46,1.46],[1.12,.96]],1.76,glass,.04));
+    box(1.64,.07,1.26,black,0,1.49,.11);
+    [-.31,.31].forEach(x=>{                                    // listras brancas largas
+      box(.44,.035,1.62,white,x,1.08,-1.58);                   // capô
+      box(.44,.035,1.14,white,x,1.545,.11);                    // teto (dentro do limite)
+      box(.44,.035,1.15,white,x,1.0,1.62);                     // porta-malas
+      box(.44,.5,.04,white,x,.7,2.42)});                       // traseira
+    [-1,1].forEach(sd=>{
+      // friso lateral branco rente à lateral, parando nos para-lamas
+      [[0,2.08],[2.18,.28]].forEach(([zc,zl])=>
+        box(.02,.06,zl,white,sd*(W/2+.006),.78,zc));
+      box(.52,.2,.06,B(0xfff2c0),sd*.68,.76,-2.43);            // faróis retangulares
+      box(.48,.16,.04,lampR,sd*.56,.8,2.44);                   // faróis traseiros dentro da traseira
+      box(.16,.05,.05,black,sd*(W/2+.05),1.06,-.9);
+      box(.07,.18,.34,black,sd*(W/2+.13),1.1,-.9);
+      arch(sd*(W/2+.01),wz,r);arch(sd*(W/2+.01),-wz,r);
+      wheel(sd*(W/2-.12),wz,r,5);wheel(sd*(W/2-.12),-wz,r,5)});
+    box(.9,.26,.07,black,0,.74,-2.43);
+    box(1.6,.2,.07,black,0,.4,-2.42);
+    box(W-.2,.1,.36,paint,0,1.08,2.2);                         // ducktail
+    box(.56,.17,.05,white,0,.55,2.44);
+  }else{W=2.22;L=4.74;wz=1.52;r=.38;                           // Luxury vermelho
+    g.add(profileMesh([[-2.37,.26],[-2.37,.8],[-1.7,.9],[.7,.8],[1.95,.66],[2.37,.5],[2.37,.26]],W,paint,.06));
+    g.add(profileMesh([[-1.18,.8],[-.58,1.24],[.36,1.24],[1.08,.72]],1.8,glass,.04));
+    box(1.68,.07,1.04,black,0,1.27,-.11);                      // teto preto
+    [-1,1].forEach(sd=>{
+      box(.34,.05,.62,black,sd*.52,.93,-1.55,.06);             // entradas no capô
+      box(.04,.3,.8,black,sd*(W/2+.02),.62,-.55,-.5);          // entrada lateral (sem faixa branca)
+      box(.56,.15,.06,lampH,sd*.74,.7,-2.39,0,sd*-.18);        // faróis angulares
+      box(.72,.13,.06,lampR,sd*.66,.72,2.39);
+      box(.16,.05,.05,paint,sd*(W/2+.05),.94,-.82);
+      box(.07,.17,.34,paint,sd*(W/2+.14),.98,-.82);
+      arch(sd*(W/2+.01),wz,r);arch(sd*(W/2+.01),-wz,r);
+      wheel(sd*(W/2-.12),wz,r,10);wheel(sd*(W/2-.12),-wz,r,10)});
+    box(1.25,.42,.08,black,0,.55,-2.39);                       // grade grande
+    box(1.7,.18,.07,black,0,.32,-2.38);
+    box(.56,.17,.05,white,0,.5,2.4);
+    [-1,1].forEach(sd=>box(.1,.42,.12,black,sd*.7,1.02,2.08));
+    box(W+.1,.07,.46,paint,0,1.28,2.08);                       // asa vermelha
+    [-1,1].forEach(sd=>box(.06,.24,.5,paint,sd*(W/2+.05),1.22,2.08));
+  }
+  g.userData.width=W;g.userData.roofH=kind==='luxury'?1.3:1.5;
+  g.userData.bodyTop=1.0;
+  addShadow(g,W,L,.8);scene.add(g);return g;
+}
+const playerModels=['tuner','muscle','luxury'].map(t=>{const m=buildPlayerCar(t);scene.remove(m);me.add(m);return m});
 const cop=car(0,1),cop2=car(0,1),cols=VEH_COLORS.map(c=>c[1]),traf=[];
 const T0=[{t:'sedan',l:4.6,w:2.05},{t:'h',l:3.7,w:2},{t:'p',l:5.2,w:2.1},{t:'bus',l:11,w:2.6},{t:'k',l:9.5,w:2.6},{t:'v',l:5.6,w:2.4},{t:'luxo',l:4.7,w:2.22},{t:'muscle',l:4.8,w:2.12},{t:'tuner',l:4.5,w:2.05}],TY=[0,0,3,6,0,7,1,8,0,2,0,3,5,0,7,4,6,0].map(i=>T0[i]);
 for(let i=0;i<18;i++){const k=TY[i],ws=.95+Math.random()*.13,m=veh(k,cols[i%cols.length]);m.scale.set(ws,ws,ws);traf.push({m,ix:i,bus:k.t=='bus',d:0,x:0,lx:3,off:0,wv:0,ph:0,s:0,s0:0,vs:0,retry:0,len:k.l*ws,w:k.w*ws})}
@@ -1431,27 +1531,6 @@ try{const sv=JSON.parse(localStorage.getItem('sp_opt'));if(sv&&typeof sv==='obje
     for(const k in O)if(Number.isInteger(sv[k])&&sv[k]>=0&&sv[k]<=(LIM[k]??2))O[k]=sv[k];if(Number.isInteger(sv.ci)&&sv.ci>=0&&sv.ci<CARS.length)ci=sv.ci}}catch(e){}
 function saveOpt(){try{localStorage.setItem('sp_opt',JSON.stringify({...O,ci}))}catch(e){}}
 const playerColors=[0,5,7]; // aparência fixa: Tuner branco, Muscle preto, Luxury vermelho
-(function decoratePlayerCars(){
-  const strip=(g,w,h,l,c,x,y,z,rx=0)=>{const m=new R.Mesh(boxGeo(w,h,l),new R.MeshBasicMaterial({color:c}));
-    m.position.set(x,y,z);m.rotation.x=rx;g.add(m);return m};
-  // Tuner branco: listras azuis de vinil nas laterais e no teto
-  const tuner=playerModels[0],tw=tuner.userData.width/2;
-  [-1,1].forEach(sd=>{
-    strip(tuner,.04,.17,3.5,0x1e5bff,sd*(tw+.02),.64,.05);
-    strip(tuner,.04,.09,3.5,0x1e5bff,sd*(tw+.02),.44,.05);
-    strip(tuner,.04,.15,1.1,0x1e5bff,sd*(tw+.02),.78,1.55,-.5);
-  });
-  [-.3,.3].forEach(x=>strip(tuner,.3,.04,.98,0x1e5bff,x,(tuner.userData.roofH||1.42)+.04,.05));
-  // Muscle preto: listras de corrida brancas do capô à traseira
-  const muscle=playerModels[1],bt=muscle.userData.bodyTop||.95,rh=muscle.userData.roofH||1.42;
-  [-.3,.3].forEach(x=>{
-    strip(muscle,.36,.04,1.7,0xf5f5f5,x,bt+.04,-1.45);          // capô
-    strip(muscle,.32,.04,.98,0xf5f5f5,x,rh+.04,.1);            // teto
-    strip(muscle,.36,.04,1.6,0xf5f5f5,x,bt+.09,1.45);           // porta-malas
-    strip(muscle,.36,.55,.04,0xf5f5f5,x,.72,2.42);              // traseira
-  });
-  // Luxury vermelho: sem listras, pintura fixa
-})();
 function applyCar(){playerModels.forEach((m,i)=>{const on=i==ci;m.visible=on;setVehColor(m,playerColors[i]);if(on&&m.parent!==me)me.add(m);if(!on&&m.parent===me)me.remove(m)})}
 const OG=[['Qualidade',['Baixa','Média','Alta'],'gq'],['Distância de visão',['Curta','Média','Longa'],'gd'],['Efeito de velocidade',['Desligado','Ligado'],'gf']],
 OM=[['Dificuldade',['Fácil','Normal','Difícil'],'df'],['Direção',['Suave','Normal','Sensível'],'sn2'],['Densidade do tráfego',['Baixa','Normal','Alta'],'dn'],['Som',['Desligado','Ligado'],'snd'],['Tela cheia no celular',['Desligado','Ligado'],'fs'],['Aceleração automática (celular)',['Desligada','Ligada'],'aa']];
