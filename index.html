@@ -268,7 +268,7 @@ function ribbon(off,hw,col,dash,y,gap=0,seg=L){
     geo.attributes.position.needsUpdate=true};
   upd.mesh=m;return upd}
 const rib=[ribbon(0,dd=>roadHalfAt(dd),0x2b2b30,0,0,0,2),
-  ribbon(dd=>-(roadHalfAt(dd)+1),1,0x5a554e,0,.12,9,2),ribbon(dd=>roadHalfAt(dd)+1,1,0x5a554e,0,.12,9,2),
+  ribbon(dd=>-(roadHalfAt(dd)+1.5),1.5,0x5a554e,0,.12,10,2),ribbon(dd=>roadHalfAt(dd)+1.5,1.5,0x5a554e,0,.12,10,2),
   ribbon(dd=>-(roadHalfAt(dd)-.6),.18,0xe8e8e8,0,.04,8,2),ribbon(dd=>roadHalfAt(dd)-.6,.18,0xe8e8e8,0,.04,8,2),
   ribbon(0,.15,0xf5c400,0,.04,8,2),
   ribbon(-6,.1,0xdddddd,1,.04,-1,2),ribbon(6,.1,0xdddddd,1,.04,-1,2)];
@@ -291,7 +291,7 @@ function placeBInner(b,z){b.m.material=bmats[Math.random()*4|0];b.m.visible=true
         front=21+Math.random()*3,off=front+w/2;
   b.m.scale.set(w,h,l);uvFix(b,w,h,l);b.m.position.set(curve(bd)+b.s*off,h/2,-bd);
   b.m.rotation.y=-Math.atan(slope(bd));
-  placeEntrance(b,front,bd)}
+  placeEntrance(b,front,bd,w)}
 // postes de luz
 const gl=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'#fff');g.addColorStop(.25,'#ffb55a');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,64,64);const _tx=new R.CanvasTexture(c);_tx.anisotropy=maxAniso();return _tx})();
@@ -767,7 +767,7 @@ function mkCross(idx){
     m.position.set(x,y,z);g.add(m);return m};
   plane(170,14,asphalt,0,.02,0);                                   // rua transversal
   [-1,1].forEach(s=>{                                              // calçadas (sem invadir a pista principal)
-    plane(73,2,walk,s*48.5,.1,-8);plane(73,2,walk,s*48.5,.1,8);
+    plane(73,3,walk,s*48.5,.1,-8.5);plane(73,3,walk,s*48.5,.1,8.5);
     plane(68,.18,yellow,s*46,.08,0);                              // linha central
     for(let i=0;i<8;i++)plane(3,.14,white,s*(20+i*8),.08,-3.5),plane(3,.14,white,s*(20+i*8),.08,3.5);
     for(let x=-10;x<=10;x+=2.2)plane(1.1,2.6,white,x,.09,s*9.8);   // faixa de pedestres (pista principal)
@@ -1102,15 +1102,20 @@ function hideEntrance(b){const i=b.slot*2+(b.s>0?1:0);
   entranceIMs.forEach(im=>hideInst(im,i));hideInst(entranceCanopyIM,i);
   hideInst(entranceStepIM,i);
   if(was||biomeAt(b.d)===0)touchIM(entranceCanopyIM,entranceStepIM,...entranceIMs)}
-function placeEntrance(b,front,bd){
+function placeEntrance(b,front,bd,w){
   const i=b.slot*2+(b.s>0?1:0),s=b.s,ry=-Math.atan(slope(bd)),cx=curve(bd),
-        ti=(b.slot*2+(s>0?1:0))%ENTRANCE_TYPES.length;
-  entranceIMs.forEach((im,k)=>{if(k===ti)
-    setInst(im,i,cx+s*(front-.07),2.3,-bd,ry+(s>0?-Math.PI/2:Math.PI/2),8.5,4.6,1);
+        ti=(b.slot*2+(s>0?1:0))%ENTRANCE_TYPES.length,
+        cos=Math.cos(ry),sin=Math.sin(ry),
+        // centro da face frontal do prédio (corpo girado nas curvas):
+        // as peças da entrada são relativas a ele, senão deslocam na curva
+        fx=cx+s*(front+w/2)-s*(w/2)*cos,fz=-bd+s*(w/2)*sin,
+        at=(out)=>[fx-s*out*cos,fz+s*out*sin];   // out = metros p/ fora da face
+  entranceIMs.forEach((im,k)=>{if(k===ti){const[x,z]=at(.07);
+    setInst(im,i,x,2.3,z,ry+(s>0?-Math.PI/2:Math.PI/2),8.5,4.6,1)}
     else hideInst(im,i)});
-  setInst(entranceCanopyIM,i,cx+s*(front-1),4.75,-bd,ry,2.2,.22,9.5);
+  {const[x,z]=at(1);setInst(entranceCanopyIM,i,x,4.75,z,ry,2.2,.22,9.5)}
   entranceCanopyIM.setColorAt(i,_c.set(ENTRANCE_TYPES[ti][1]));
-  setInst(entranceStepIM,i,cx+s*(front-1.6),.05,-bd,ry,3.2,1,9.5);
+  {const[x,z]=at(1.6);setInst(entranceStepIM,i,x,.05,z,ry,3.2,1,9.5)}
   doorSpots.set(i,{d:bd,s,front});
   touchIM(entranceCanopyIM,entranceStepIM,...entranceIMs)}
 const SHOP_N=24,shops=[];
@@ -1132,23 +1137,29 @@ function placeShop(sh,i){
   const len=mall?19:17+Math.random()*2;
   if(nearCross(sh.d,30))return hide();                   // não invade esquina/transversal
   const h=mall?10:5.5+Math.random()*2.5,dep=mall?10:8,front=mall?24:21.5,s=sh.s,
-        ry=-Math.atan(slope(sh.d)),cx=curve(sh.d);
-  setInst(shopBodyIM,i,cx+s*(front+dep/2),h/2,-sh.d,ry,dep,h,len);
+        ry=-Math.atan(slope(sh.d)),cx=curve(sh.d),
+        cos=Math.cos(ry),sin=Math.sin(ry),
+        bx=cx+s*(front+dep/2),bz=-sh.d,   // centro do corpo da loja
+        // peça em coordenadas locais do corpo (lx p/ fora, lz ao longo da rua):
+        // relativo ao corpo, senão fachada/toldo deslocam nas curvas
+        at=(lx,lz)=>[bx+lx*cos+lz*sin,bz-lx*sin+lz*cos];
+  setInst(shopBodyIM,i,bx,h/2,bz,ry,dep,h,len);
   shopBodyIM.setColorAt(i,_c.set(mall?0xb9c4cc:[0xd8cfc0,0xcbb59a,0xb9c2cc,0xd9c9a8,0xc4b8d8][Math.random()*5|0]));
   // tipo distribuído por slot: logos sorteados na abertura, sem repetir na vizinha
   const ti=mall?MALL_TI+((sh.slot+(s>0?1:0))%2):(sh.slot*5+(s>0?9:0))%MALL_TI;
-  const cos=Math.cos(ry),sin=Math.sin(ry);
   shopFacadeIMs.forEach((im,k)=>{if(k===ti){
-    setInst(im,i,cx+s*(front-.14),h/2,-sh.d,ry+(s>0?-Math.PI/2:Math.PI/2),len,h,1);
+    {const[x,z]=at(-s*(dep/2+.14),0);
+     setInst(im,i,x,h/2,z,ry+(s>0?-Math.PI/2:Math.PI/2),len,h,1)}
     // laterais com fachada também (não fica parede lisa vista de ângulo)
-    [1,-1].forEach((e,j)=>{const lx=s*(front+dep/2),lz=e*(len/2+.06);
-      setInst(im,i+(j+1)*SHOP_N,cx+lx*cos+lz*sin,h/2,-sh.d-lx*sin+lz*cos,
-        ry+(e>0?0:Math.PI),dep,h,1)});
+    [1,-1].forEach((e,j)=>{const[x,z]=at(0,e*(len/2+.06));
+      setInst(im,i+(j+1)*SHOP_N,x,h/2,z,ry+(e>0?0:Math.PI),dep,h,1)});
   }else{hideInst(im,i);hideInst(im,i+SHOP_N);hideInst(im,i+2*SHOP_N)}});
   if(mall){hideInst(shopAwnIM,i);
-    setInst(shopParkIM,i,cx+s*19.5,.03,-sh.d,ry,9,1,len)}       // estacionamento na frente
+    const[x,z]=at(-s*(front+dep/2-19.5),0);
+    setInst(shopParkIM,i,x,.03,z,ry,9,1,len)}       // estacionamento na frente
   else{hideInst(shopParkIM,i);
-    setInst(shopAwnIM,i,cx+s*(front-.8),3.05,-sh.d,ry,1.7,.14,len*.92);
+    const[x,z]=at(-s*(dep/2+.8),0);
+    setInst(shopAwnIM,i,x,3.05,z,ry,1.7,.14,len*.92);
     shopAwnIM.setColorAt(i,_c.set(SHOP_TYPES[ti][1]))}
   sh.wasVis=true;touchIM(shopBodyIM,shopAwnIM,shopParkIM,...shopFacadeIMs)}
 
@@ -1242,18 +1253,26 @@ const newsTex=(()=>{const c=document.createElement('canvas');c.width=256;c.heigh
   const _tx=new R.CanvasTexture(c);_tx.anisotropy=maxAniso();return _tx})();
 const newsBodyIM=instMesh(boxGeo(1,1,1),lamWhite(),NEWS_N,[0]),
       newsRoofIM=instMesh(boxGeo(1,1,1),lamWhite(),NEWS_N,[0]),
-      newsFrontIM=instMesh(new R.PlaneGeometry(1,1),basicTint(new R.MeshBasicMaterial({map:newsTex})),NEWS_N,[0]);
+      // 3 instâncias por banca: frente (p/ a rua) + as duas laterais
+      newsFrontIM=instMesh(new R.PlaneGeometry(1,1),basicTint(new R.MeshBasicMaterial({map:newsTex,side:R.DoubleSide})),NEWS_N*3,[0]);
 for(let i=0;i<NEWS_N;i++)news.push({s:i%2?1:-1,d:0});
 function placeNews(nw,i){
-  if(biomeAt(nw.d)!==0||nearCross(nw.d,10)){
-    hideInst(newsBodyIM,i);hideInst(newsRoofIM,i);hideInst(newsFrontIM,i);
+  if(biomeAt(nw.d)!==0||nearCross(nw.d,12)){
+    hideInst(newsBodyIM,i);hideInst(newsRoofIM,i);
+    hideInst(newsFrontIM,i);hideInst(newsFrontIM,i+NEWS_N);hideInst(newsFrontIM,i+2*NEWS_N);
     return touchIM(newsBodyIM,newsRoofIM,newsFrontIM)}
-  const s=nw.s,ry=-Math.atan(slope(nw.d)),cx=curve(nw.d)+s*13.7;
-  setInst(newsBodyIM,i,cx,1.25,-nw.d,ry,1.7,2.5,2.8);
+  // banca dentro da calçada (12 a 15 m), peças relativas ao corpo nas curvas
+  const s=nw.s,ry=-Math.atan(slope(nw.d)),cx=curve(nw.d)+s*14.1,cz=-nw.d,
+        cos=Math.cos(ry),sin=Math.sin(ry),
+        at=(lx,lz)=>[cx+lx*cos+lz*sin,cz-lx*sin+lz*cos];
+  setInst(newsBodyIM,i,cx,1.25,cz,ry,1.7,2.5,2.8);
   newsBodyIM.setColorAt(i,_c.set(0x3a5a7a));
-  setInst(newsRoofIM,i,cx,2.62,-nw.d,ry,2.3,.18,3.4);
+  setInst(newsRoofIM,i,cx,2.62,cz,ry,2.3,.18,3.4);
   newsRoofIM.setColorAt(i,_c.set(0xf5c400));
-  setInst(newsFrontIM,i,curve(nw.d)+s*12.83,1.25,-nw.d,ry+(s>0?-Math.PI/2:Math.PI/2),2.8,2.5,1);
+  {const[x,z]=at(-s*.87,0);
+   setInst(newsFrontIM,i,x,1.25,z,ry+(s>0?-Math.PI/2:Math.PI/2),2.8,2.5,1)}
+  [1,-1].forEach((e,j)=>{const[x,z]=at(0,e*1.46);
+    setInst(newsFrontIM,i+(j+1)*NEWS_N,x,1.25,z,ry+(e>0?0:Math.PI),1.7,2.5,1)});
   touchIM(newsBodyIM,newsRoofIM,newsFrontIM)}
 
 // --- pessoas caminhando nas calçadas da cidade ---
