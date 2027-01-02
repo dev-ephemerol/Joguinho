@@ -250,7 +250,7 @@ function ribbon(off,hw,col,dash,y,gap=0,seg=L){
     polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
   m.frustumCulled=false;scene.add(m);ribMats.push([m.material,col]);
   let lastBase=null,lastCU=null,lastFF=null,lastFU=null;
-  return(base)=>{
+  const upd=(base)=>{
     if(base===lastBase&&cityUntil===lastCU&&farmFrom===lastFF&&farmUntil===lastFU)return;
     lastBase=base;lastCU=cityUntil;lastFF=farmFrom;lastFU=farmUntil;
     for(let i=0;i<=nSeg;i++){const dd=base+i*seg,cx=curve(dd)+(typeof off=='function'?off(dd):off),hwv=typeof hw=='function'?hw(dd):hw,o=i*6;
@@ -265,7 +265,8 @@ function ribbon(off,hw,col,dash,y,gap=0,seg=L){
       const a=i*2;arr[c++]=a;arr[c++]=a+1;arr[c++]=a+2;arr[c++]=a+1;arr[c++]=a+3;arr[c++]=a+2;
     }
     geo.setDrawRange(0,c);idx.needsUpdate=true;
-    geo.attributes.position.needsUpdate=true}}
+    geo.attributes.position.needsUpdate=true};
+  upd.mesh=m;return upd}
 const rib=[ribbon(0,dd=>roadHalfAt(dd),0x2b2b30,0,0,0,2),
   ribbon(dd=>-(roadHalfAt(dd)+1),1,0x5a554e,0,.12,9,2),ribbon(dd=>roadHalfAt(dd)+1,1,0x5a554e,0,.12,9,2),
   ribbon(dd=>-(roadHalfAt(dd)-.6),.18,0xe8e8e8,0,.04,8,2),ribbon(dd=>roadHalfAt(dd)-.6,.18,0xe8e8e8,0,.04,8,2),
@@ -1590,6 +1591,9 @@ function freeAt(self,dd,x,len){
 function step(dt){const n=Math.max(1,Math.min(4,Math.ceil(dt/0.0167)));for(let i=0;i<n;i++)stepInner(dt/n,i===n-1,dt)}
 function stepInner(dt,drawIt=true,totalDt=dt){
   if(introOpen&&st==='menu'){if(drawIt)draw(totalDt,false);return}
+  if(prev){time+=dt;v=0;lv=0;
+    if(osc&&gn&&ac)gn.gain.setTargetAtTime(0,ac.currentTime,.05);
+    if(drawIt)draw(totalDt,false);return}
   if(st==='pause'){if(osc&&gn&&ac)gn.gain.setTargetAtTime(0,ac.currentTime,.05);return}
   const play=st==='run',over=st==='over';time+=dt;
   if(pendingScn!==null&&d>=zoneD+150){setScn(pendingScn);pendingScn=null}
@@ -1769,15 +1773,24 @@ function draw(dt,nx){
   pos(me,d,p);me.rotation.y=-Math.atan(slope(d)+lv/Math.max(v,12))+spin;me.rotation.z=-lv*.004;
   spinWheels(playerModels[ci],v,dt,Math.max(-.45,Math.min(.45,-lv*.03)));
   sun.position.set(curve(d)-30,40,-d-60);sun.target.position.set(curve(d),0,-d);sun.target.updateMatrixWorld();
-  cops.forEach(c=>{pos(c.m,c.d,c.p);spinWheels(c.m,c.spd||0,dt)});pos(rv.m,rv.d,rv.x);spinWheels(rv.m,rank>0?rv.s:0,dt);{const a=rv.au||0;aura.visible=a>0&&rank>0;if(aura.visible){const o=Math.min(1,a/1.5)*(.75+.25*Math.sin(time*10));ag.material.opacity=o;ar.material.opacity=o;const s=1+.15*Math.sin(time*8);ar.scale.set(s,1,s);aura.position.set(curve(rv.d)+rv.x,0,-rv.d)}}itm.forEach(it=>{pos(it.m,it.d,it.x);it.m.position.y=2.4+Math.sin(time*3)*.3});traf.forEach(t=>{if(t.d>1e8)return;pos(t.m,t.d,t.x);if(t.dir<0)t.m.rotation.y+=Math.PI;spinWheels(t.m,t.s,dt)});obs.forEach(o=>{pos(o.m,o.d,o.x);if(o.dir<0)o.m.rotation.y+=Math.PI;if(o.st){pos(o.st,o.d,o.dir*15.5);if(o.dir<0)o.st.rotation.y+=Math.PI}});
+  cops.forEach(c=>{if(prev)c.m.visible=false;pos(c.m,c.d,c.p);spinWheels(c.m,c.spd||0,dt)});
+  rv.m.visible=!prev;pos(rv.m,rv.d,rv.x);spinWheels(rv.m,rank>0?rv.s:0,dt);{const a=rv.au||0;aura.visible=a>0&&rank>0;if(aura.visible){const o=Math.min(1,a/1.5)*(.75+.25*Math.sin(time*10));ag.material.opacity=o;ar.material.opacity=o;const s=1+.15*Math.sin(time*8);ar.scale.set(s,1,s);aura.position.set(curve(rv.d)+rv.x,0,-rv.d)}}itm.forEach(it=>{it.m.visible=!prev;pos(it.m,it.d,it.x);it.m.position.y=2.4+Math.sin(time*3)*.3});
+  traf.forEach(t=>{if(prev)t.m.visible=false;if(t.d>1e8)return;pos(t.m,t.d,t.x);if(t.dir<0)t.m.rotation.y+=Math.PI;spinWheels(t.m,t.s,dt)});
+  obs.forEach(o=>{o.m.visible=!prev&&o.d<1e8;pos(o.m,o.d,o.x);if(o.dir<0)o.m.rotation.y+=Math.PI;
+    if(o.st){o.st.visible=!prev&&o.d<1e8;pos(o.st,o.d,o.dir*15.5);if(o.dir<0)o.st.rotation.y+=Math.PI}});
   drawCross(dt);
   ground.position.set(curve(d)+p,-.06,-d);
   camX+=(curve(d-9)+p-camX)*Math.min(1,6*dt);
   const rm=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
   cam.position.set(camX+(Math.random()-.5)*shake*.3*rm,3.6+(Math.random()-.5)*shake*.2*rm,-(d-9.5));
-  garage.visible=!!prev;
-  [pedTorsoIM,pedHeadIM,pedLegIM,pedArmIM,dTorsoIM,dHeadIM,dLegIM,dArmIM]
-    .forEach(im=>{if(prev)im.visible=false});
+  garage.visible=!!prev;ground.visible=!prev;
+  rib.forEach(r=>r.mesh.visible=!prev);
+  if(prev){zonedIMs.forEach(im=>im.visible=false);
+    bld.forEach(b=>b.m.visible=false);
+    lamps.forEach(l=>l.g.visible=false);
+    trees.forEach(t=>t.g.visible=false);
+    crosses.forEach(c=>{c.g.visible=false;c.cars.forEach(car=>car.m.visible=false)});
+    tunnels.forEach(t=>t.g.visible=false)}
   if(prev){const a=time*.6,cx=curve(d)+p;
     garage.position.set(cx,0,-d);garage.rotation.y=-Math.atan(slope(d));
     cam.position.set(cx+Math.cos(a)*7,2.3,-d+Math.sin(a)*7);cam.lookAt(cx,.9,-d)}else cam.lookAt(curve(d+30)+p*.7,1.4,-(d+30));
