@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Street Pursuit</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Nitroil Rush</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Street Pursuit">
+<meta name="apple-mobile-web-app-title" content="Nitroil Rush">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="description" content="Street Pursuit: fuja da polícia, derrote os 20 rivais da Blacklist e sobreviva ao tráfego.">
+<meta name="description" content="Nitroil Rush: fuja da polícia, derrote os 20 rivais da Blacklist e sobreviva ao tráfego.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏎️</text></svg>">
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -133,13 +133,13 @@ body.touch #msg{font-size:24px}
 <div id="hud"><div id="dist"></div><button type="button" id="bp">❚❚ PAUSA</button><div id="msg" aria-live="polite"></div><div id="sn" aria-live="polite"></div>
 <div id="bars">NITRO<div class="bar"><div id="nb"></div></div>BUSTED<div class="bar"><div id="bb"></div></div></div>
 <div id="fl"></div><div id="tb"><div class="cluster left"><button type="button" id="bl" tabindex="-1" aria-label="Virar à esquerda">◀</button><button type="button" id="br" tabindex="-1" aria-label="Virar à direita">▶</button></div><div class="cluster right"><div class="pedalcol"><button type="button" id="bn" tabindex="-1" aria-label="Nitro">⚡<small>NITRO</small></button><button type="button" id="bf" tabindex="-1" aria-label="Frear">🛑<small>FREIO</small></button></div><button type="button" id="bgas" tabindex="-1" aria-label="Acelerar">▲<small>ACELERAR</small></button></div></div><div id="rad"><i id="rc">🚓</i><i id="rp">🏎️</i><em id="rg"></em></div><div id="spd"><b id="sv">0</b><i>KM/H</i></div></div>
-<div id="intro"><video id="introv" aria-label="Vídeo de introdução do Street Pursuit" src="intro.mp4" preload="metadata" playsinline></video>
-<div id="introSplash"><div class="ttl" role="heading" aria-level="1">STREET <br>PURSUIT</div>
-<p>2088. Um novo combustível mudou as ruas para sempre. Conheça a história do Nitroil.</p>
+<div id="intro"><video id="introv" aria-label="Vídeo de introdução do Nitroil Rush" src="intro.mp4" preload="metadata" playsinline></video>
+<div id="introSplash"><div class="ttl" role="heading" aria-level="1">NITROIL <br>RUSH</div>
+<p>2038. Um novo combustível mudou as ruas para sempre. Conheça a história do Nitroil.</p>
 <button type="button" class="mb" id="bplayintro">▶ ASSISTIR INTRODUÇÃO</button>
 <button type="button" class="mb bk" id="bskipintro">PULAR PARA O MENU</button></div>
 <button type="button" id="bskip">PULAR ≫</button></div>
-<div id="ov"><h1>STREET <br>PURSUIT</h1>
+<div id="ov"><h1>NITROIL <br>RUSH</h1>
 <div id="pm" class="pn"><p id="sub">Derrote o primeiro rival e a polícia entra na perseguição. Ultrapasse os 20 rivais da Blacklist, desvie de sedãs, ônibus, muscle, tuner e carros de luxo no tráfego, ganhe pontos em quase-batidas e sobreviva a níveis de busca cada vez mais pesados.</p>
 <p class="k"><b>←</b> <b>→</b> / <b>A</b> <b>D</b> dirigir &nbsp; <b>↑</b>/<b>W</b> acelerar &nbsp; <b>↓</b>/<b>S</b> freio &nbsp; <b>Shift</b> nitro &nbsp; <b>P/Esc</b> pausar<br>Celular: ◀ ▶ para dirigir e pedais grandes à direita — segure ACELERAR, deslize o polegar para o FREIO ao lado e toque no NITRO acima do freio. Se o rival abrir mais de 750 m, você perde!</p>
 <div id="hs"></div>
@@ -176,7 +176,7 @@ let renderer;try{renderer=new R.WebGLRenderer({antialias:true,powerPreference:'h
 renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.5:2));
 const maxAniso=()=>Math.min(8,renderer.capabilities.getMaxAnisotropy());
 renderer.domElement.setAttribute('role','img');
-renderer.domElement.setAttribute('aria-label','Street Pursuit: jogo de corrida 3D');
+renderer.domElement.setAttribute('aria-label','Nitroil Rush: jogo de corrida 3D');
 document.body.prepend(renderer.domElement);
 // perda/restauração de contexto WebGL (celular)
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();
