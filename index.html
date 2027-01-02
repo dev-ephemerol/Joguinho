@@ -527,7 +527,8 @@ function mkCross(idx){
   addSignal(-14.6,-10.5,Math.PI,true);  // p/ contramão da pista principal
   addSignal(15.5,8.6,-Math.PI/2,false); // p/ tráfego transversal ->
   addSignal(-15.5,-8.6,Math.PI/2,false);// p/ tráfego transversal <-
-  g.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});
+  g.children.forEach(o=>o.traverse(c=>{c.matrixAutoUpdate=false;c.updateMatrix()}));
+  // o grupo em si continua móvel (posição/rotação do cruzamento)
   scene.add(g);
   const types=[T0[0],T0[1],T0[2],T0[5],T0[8],T0[7]],cars=[];
   for(let i=0;i<2;i++){
