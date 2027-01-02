@@ -131,7 +131,13 @@ body.touch #msg{font-size:24px}
   #sn{animation:none!important}
   #sir{display:none!important}
 }
+#trans{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(#1a1a20,#050507);opacity:0;transition:opacity .45s}
+#trans.on{display:flex;opacity:1}
+#trans .tt{font-size:clamp(52px,11vw,110px);font-weight:900;font-style:italic;line-height:.95;text-align:center;color:var(--y);text-shadow:0 4px 0 #7a5c00,0 10px 34px #000;letter-spacing:2px;animation:transZoom 1.5s ease both}
+@keyframes transZoom{0%{transform:scale(.82);opacity:0}35%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(1.04);opacity:1}}
+@media (prefers-reduced-motion:reduce){#trans .tt{animation:none}}
 </style></head><body>
+<div id="trans" aria-hidden="true"><div class="tt">NITROIL<br>RUSH</div></div>
 <div id="sir"></div><div id="tun"></div><div id="rotate">📱 Vire o celular deitado para jogar melhor</div>
 <div id="hud"><div id="dist"></div><button type="button" id="bp">❚❚ PAUSA</button><div id="msg" aria-live="polite"></div><div id="sn" aria-live="polite"></div>
 <div id="bars">NITRO<div class="bar" role="progressbar" aria-label="Nitro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="nbw"><div id="nb"></div></div>BUSTED<div class="bar" role="progressbar" aria-label="Prisão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bbw"><div id="bb"></div></div></div>
@@ -157,7 +163,7 @@ body.touch #msg{font-size:24px}
 <button type="button" class="mb bk" id="blose-menu">VOLTAR AO MENU</button></div>
 <div id="pg" class="pn"><h2>OPÇÕES GRÁFICAS</h2><div id="og"></div><button type="button" class="mb bk" id="bg-bk">VOLTAR</button></div>
 <div id="pmc" class="pn"><h2>MECÂNICAS</h2><div id="om"></div><button type="button" class="mb bk">VOLTAR</button></div>
-<div id="pc" class="pn"><h2>ESCOLHA SEU CARRO</h2><div id="cc"></div><div><button type="button" class="mb bk" style="display:inline-block">VOLTAR</button> <button type="button" class="mb" id="go" style="display:inline-block">CORRER</button></div></div></div>
+<div id="pc" class="pn"><h2>ESCOLHA SEU TIPO DE VEÍCULO</h2><div id="cc"></div><div><button type="button" class="mb bk" style="display:inline-block">VOLTAR</button> <button type="button" class="mb" id="go" style="display:inline-block">CORRER</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script>if(!window.THREE)document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"><\/script>')</script>
 <script>
@@ -459,6 +465,100 @@ function buildVehicle(type,col){
 }
 
 const me=new R.Group();scene.add(me);
+// ===== Garagem mecânica (cenário da escolha do veículo) =====
+const garage=(()=>{const g=new R.Group();
+  const M=c=>new R.MeshLambertMaterial({color:c});
+  const B=(w,h,l,c,x,y,z,ry=0,rz=0)=>{const m=new R.Mesh(boxGeo(w,h,l),M(c));
+    m.position.set(x,y,z);m.rotation.y=ry;m.rotation.z=rz;g.add(m);return m};
+  const CY=(r,h,c,x,y,z,rz=0,rx=0)=>{const m=new R.Mesh(
+    new R.CylinderGeometry(r,r,h,14),M(c));
+    m.position.set(x,y,z);m.rotation.z=rz;m.rotation.x=rx;g.add(m);return m};
+  // piso, paredes, teto e porta de enrolar
+  B(22,.1,19,0x3a3d42,0,-.03,0);
+  B(22,.06,19,0x2e3036,0,.02,0);
+  for(let i=-3;i<=3;i++)B(.08,.02,18,0x23252a,i*3,.06,0);
+  B(22,7,.3,0x8a8f96,0,3.5,9.2);            // fundo
+  B(.3,7,19,0x7d828a,-10.5,3.5,0);B(.3,7,19,0x7d828a,10.5,3.5,0);
+  B(22,.3,19,0x555a61,0,7,0);               // teto
+  for(let i=0;i<6;i++)B(22,.18,.24,0x3c4046,0,6.8,-7.5+i*3);
+  B(22,7,.3,0x7d828a,0,3.5,-9.45);          // parede da frente
+  B(22,1.1,.34,0x2b4d8f,0,1.05,-9.25);
+  for(let i=0;i<7;i++)B(9,.72,.12,i%2?0x9aa0a8:0x878e97,0,.4+i*.74,-9.1); // porta
+  B(22,1.1,.34,0x2b4d8f,0,1.05,9.05);       // faixa azul na parede do fundo
+  B(.34,1.1,19,0x2b4d8f,-10.35,1.05,0);B(.34,1.1,19,0x2b4d8f,10.35,1.05,0);
+  // letreiro NITROIL na parede
+  const sc=document.createElement('canvas');sc.width=512;sc.height=128;
+  const sx=sc.getContext('2d');sx.fillStyle='#14161c';sx.fillRect(0,0,512,128);
+  sx.fillStyle='#f5c400';sx.font='italic 900 64px Arial';sx.textAlign='center';
+  sx.fillText('NITROIL RUSH',256,62);
+  sx.fillStyle='#fff';sx.font='bold 30px Arial';
+  sx.fillText('OFICINA MECÂNICA',256,104);
+  const sign=new R.Mesh(new R.PlaneGeometry(8,2),
+    new R.MeshBasicMaterial({map:new R.CanvasTexture(sc)}));
+  sign.position.set(0,5.2,9.0);sign.rotation.y=Math.PI;g.add(sign);
+  // bancadas de trabalho com ferramentas
+  const bench=(x,z,ry)=>{const b=new R.Group();b.position.set(x,0,z);b.rotation.y=ry;
+    const add=(w,h,l,c,px,py,pz,rz2=0)=>{const m=new R.Mesh(boxGeo(w,h,l),M(c));
+      m.position.set(px,py,pz);m.rotation.z=rz2;b.add(m);return m};
+    add(4.4,.16,1.1,0x8a6a44,0,1.02,0);
+    [[-2,-.42],[2,-.42],[-2,.42],[2,.42]].forEach(([px,pz])=>
+      add(.12,1,.12,0x3c4046,px,.5,pz));
+    add(4.2,.08,.9,0x5c4630,0,.25,0);
+    // ferramentas sobre a bancada
+    add(.7,.34,.5,0xc02828,-1.6,1.27,0);                 // caixa de ferramentas
+    add(.5,.07,.08,0x22242a,-1.6,1.48,0);
+    for(let i=0;i<5;i++)add(.05,.05,.5,0xb9bec6,-.6+i*.22,1.13,.1); // chaves
+    add(.5,.16,.3,0x2b4d8f,.7,1.18,-.15);                // furadeira/parafusadeira
+    add(.12,.3,.12,0x22242a,.55,1.05,-.15);
+    add(.42,.3,.42,0x4a4e55,1.55,1.25,.05);              // morsa
+    add(.08,.08,.6,0xb9bec6,1.55,1.44,.05);
+    for(let i=0;i<4;i++){const can=new R.Mesh(
+      new R.CylinderGeometry(.09,.09,.34,10),M([0xf5c400,0xc02828,0x2b8f4d,0x2060c0][i]));
+      can.position.set(-.1+i*.3,1.27,-.32);b.add(can)}   // latas de óleo/spray
+    g.add(b)};
+  bench(-8.6,3.5,Math.PI/2);bench(8.6,3.5,-Math.PI/2);bench(-5.5,8.3,0);
+  // painel de ferramentas (pegboard) no fundo
+  B(5.4,2.2,.1,0x6a5138,5.6,3.1,9.0);
+  for(let i=0;i<8;i++){B(.07,.7,.06,0xb9bec6,3.4+i*.62,3.3,8.92);
+    B(.16,.16,.06,0xc02828,3.4+i*.62,2.85,8.92)}
+  for(let i=0;i<4;i++)CY(.16,.07,0x22242a,3.8+i*1.1,2.35,8.92,0,Math.PI/2);
+  // armário de ferramentas com gavetas
+  B(1.6,2.1,.8,0xc02828,-8.9,1.05,7.6);
+  for(let i=0;i<5;i++){B(1.4,.3,.05,0xa02020,-8.9,.35+i*.4,7.17);
+    B(.7,.05,.05,0xd8dce2,-8.9,.35+i*.4,7.13)}
+  // prateleiras com caixas e galões
+  [-8.9,8.9].forEach(x=>{for(let n=0;n<3;n++){B(.8,.08,4.6,0x4a4e55,x,.7+n*.85,-3);
+    for(let i=0;i<4;i++)B(.62,.55,.8,[0x9a7a52,0x2b4d8f,0x3f7a4d,0x8a8f96][(i+n)%4],
+      x,1.02+n*.85,-4.7+i*1.15)}});
+  // pilhas de pneus
+  const tire=(x,y,z)=>{const m=new R.Mesh(new R.TorusGeometry(.34,.17,10,20),
+    M(0x141519));m.position.set(x,y,z);m.rotation.x=Math.PI/2;g.add(m)};
+  [[-8.7,-6.8],[-7.6,-6.9],[8.7,-6.8]].forEach(([x,z])=>{
+    for(let i=0;i<4;i++)tire(x,.2+i*.36,z)});
+  tire(7.4,.52,-7.6);
+  // elevador de dois postes
+  [-3.4,3.4].forEach(x=>{B(.42,4.6,.55,0x2b4d8f,x,2.3,.4);
+    B(1.5,.14,.3,0x2b4d8f,x*.72,.14,-.5,0,x>0?.5:-.5);
+    B(1.5,.14,.3,0x2b4d8f,x*.72,.14,1.3,0,x>0?-.5:.5)});
+  B(7.2,.34,.5,0x2b4d8f,0,4.75,.4);
+  // motor em suporte, tambores, cone e carrinho
+  B(.9,.7,.7,0x3c4046,6.4,.95,6.8);B(.7,.24,.5,0x8a8f96,6.4,1.42,6.8);
+  [[-.32,-.25],[.32,-.25],[-.32,.25],[.32,.25]].forEach(([dx,dz])=>
+    B(.08,.62,.08,0xc02828,6.4+dx,.31,6.8+dz));
+  CY(.42,1.1,0x2b4d8f,-6.6,.55,7.9);CY(.42,1.1,0xf5c400,-5.6,.55,8.1);
+  const cone=new R.Mesh(new R.ConeGeometry(.3,.8,14),M(0xe8641c));
+  cone.position.set(4.6,.4,-5.6);g.add(cone);
+  B(.66,.06,.66,0xe8641c,4.6,.03,-5.6);B(.4,.16,.4,0xf2f2f2,4.6,.42,-5.6);
+  B(1.7,.09,.62,0xc02828,-4.4,.16,-4.6,.5);   // carrinho de mecânico
+  // luminárias pendentes
+  [-4.5,0,4.5].forEach(z=>{CY(.03,1,0x22242a,0,6.4,z);
+    const lamp=new R.Mesh(new R.CylinderGeometry(.16,.55,.42,14),
+      new R.MeshBasicMaterial({color:0xffe9a8}));
+    lamp.position.set(0,5.75,z);g.add(lamp)});
+  const luz=new R.PointLight(0xfff2d8,1.15,30);luz.position.set(0,5.4,0);g.add(luz);
+  const luz2=new R.PointLight(0xdfe8ff,.55,26);luz2.position.set(-6,4.6,6);g.add(luz2);
+  g.visible=false;scene.add(g);return g})();
+
 const playerModels=['tuner','muscle','luxo'].map(t=>{const m=buildVehicle(t,0x888888);scene.remove(m);me.add(m);return m});
 const cop=car(0,1),cop2=car(0,1),cols=VEH_COLORS.map(c=>c[1]),traf=[];
 const T0=[{t:'sedan',l:4.6,w:2.05},{t:'h',l:3.7,w:2},{t:'p',l:5.2,w:2.1},{t:'bus',l:11,w:2.6},{t:'k',l:9.5,w:2.6},{t:'v',l:5.6,w:2.4},{t:'luxo',l:4.7,w:2.22},{t:'muscle',l:4.8,w:2.12},{t:'tuner',l:4.5,w:2.05}],TY=[0,0,3,6,0,7,1,8,0,2,0,3,5,0,7,4,6,0].map(i=>T0[i]);
@@ -1304,7 +1404,6 @@ try{const sv=JSON.parse(localStorage.getItem('sp_opt'));if(sv&&typeof sv==='obje
     for(const k in O)if(Number.isInteger(sv[k])&&sv[k]>=0&&sv[k]<=(LIM[k]??2))O[k]=sv[k];if(Number.isInteger(sv.ci)&&sv.ci>=0&&sv.ci<CARS.length)ci=sv.ci}}catch(e){}
 function saveOpt(){try{localStorage.setItem('sp_opt',JSON.stringify({...O,ci}))}catch(e){}}
 const playerColors=[0,5,7]; // aparência fixa: Tuner branco, Muscle preto, Luxury vermelho
-const PLAYER_LOOK=['Branco com listras azuis de vinil','Preto com listras de corrida brancas','Vermelho'];
 (function decoratePlayerCars(){
   const strip=(g,w,h,l,c,x,y,z,rx=0)=>{const m=new R.Mesh(boxGeo(w,h,l),new R.MeshBasicMaterial({color:c}));
     m.position.set(x,y,z);m.rotation.x=rx;g.add(m);return m};
@@ -1315,12 +1414,12 @@ const PLAYER_LOOK=['Branco com listras azuis de vinil','Preto com listras de cor
     strip(tuner,.04,.09,3.5,0x1e5bff,sd*(tw+.02),.44,.05);
     strip(tuner,.04,.15,1.1,0x1e5bff,sd*(tw+.02),.78,1.55,-.5);
   });
-  [-.33,.33].forEach(x=>strip(tuner,.34,.04,1.55,0x1e5bff,x,(tuner.userData.roofH||1.42)+.04,-.05));
+  [-.3,.3].forEach(x=>strip(tuner,.3,.04,.98,0x1e5bff,x,(tuner.userData.roofH||1.42)+.04,.05));
   // Muscle preto: listras de corrida brancas do capô à traseira
   const muscle=playerModels[1],bt=muscle.userData.bodyTop||.95,rh=muscle.userData.roofH||1.42;
   [-.3,.3].forEach(x=>{
     strip(muscle,.36,.04,1.7,0xf5f5f5,x,bt+.04,-1.45);          // capô
-    strip(muscle,.36,.04,1.5,0xf5f5f5,x,rh+.04,-.05);           // teto
+    strip(muscle,.32,.04,.98,0xf5f5f5,x,rh+.04,.1);            // teto
     strip(muscle,.36,.04,1.6,0xf5f5f5,x,bt+.09,1.45);           // porta-malas
     strip(muscle,.36,.55,.04,0xf5f5f5,x,.72,2.42);              // traseira
   });
@@ -1347,7 +1446,7 @@ function applyGfx(force){const teto=[1,1.5,Math.min(devicePixelRatio,innerWidth<
   cam.far=[320,460,620][O.gd];cam.updateProjectionMatrix();blendScn(0,true)}
 function cards(){const ae=document.activeElement,
   fi=ae&&ae.classList&&ae.classList.contains('cd')?ae.dataset.i:null;
-  $('cc').innerHTML=CARS.map((o,i)=>`<button type="button" data-i="${i}" role="radio" aria-checked="${i==ci}" class="cd${i==ci?' on':''}"><b>${o.n.toUpperCase()}</b><i>${o.d} · ${PLAYER_LOOK[i]}</i>`+[['VELOC.',o.m/80],['ACEL.',o.a/40],['DIREÇÃO',o.h/1.3]].map(([t,v])=>`<span class="sb"><span>${t}</span><u><s style="width:${Math.round(v*100)}%"></s></u></span>`).join('')+'</button>').join('');
+  $('cc').innerHTML=CARS.map((o,i)=>`<button type="button" data-i="${i}" role="radio" aria-checked="${i==ci}" class="cd${i==ci?' on':''}"><b>${o.n.toUpperCase()}</b><i>${o.d}</i>`+[['VELOC.',o.m/80],['ACEL.',o.a/40],['DIREÇÃO',o.h/1.3]].map(([t,v])=>`<span class="sb"><span>${t}</span><u><s style="width:${Math.round(v*100)}%"></s></u></span>`).join('')+'</button>').join('');
   if(fi!==null){const b=document.querySelector('#cc button[data-i="'+fi+'"]');if(b)b.focus()}}
 function pc(i){ci=i;applyCar();cards();saveOpt()}
 $('cc').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pc(+b.dataset.i)});
@@ -1676,7 +1775,12 @@ function draw(dt,nx){
   camX+=(curve(d-9)+p-camX)*Math.min(1,6*dt);
   const rm=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
   cam.position.set(camX+(Math.random()-.5)*shake*.3*rm,3.6+(Math.random()-.5)*shake*.2*rm,-(d-9.5));
-  if(prev){const a=time*.6,cx=curve(d)+p;cam.position.set(cx+Math.cos(a)*7,2.3,-d+Math.sin(a)*7);cam.lookAt(cx,.9,-d)}else cam.lookAt(curve(d+30)+p*.7,1.4,-(d+30));
+  garage.visible=!!prev;
+  [pedTorsoIM,pedHeadIM,pedLegIM,pedArmIM,dTorsoIM,dHeadIM,dLegIM,dArmIM]
+    .forEach(im=>{if(prev)im.visible=false});
+  if(prev){const a=time*.6,cx=curve(d)+p;
+    garage.position.set(cx,0,-d);garage.rotation.y=-Math.atan(slope(d));
+    cam.position.set(cx+Math.cos(a)*7,2.3,-d+Math.sin(a)*7);cam.lookAt(cx,.9,-d)}else cam.lookAt(curve(d+30)+p*.7,1.4,-(d+30));
   const baseFov=cam.aspect<1?62+(1-cam.aspect)*28:62;
   cam.fov+=(baseFov+(O.gf&&!rm?v*.25+(nx?10:0):0)-cam.fov)*Math.min(1,4*dt);
   if(Math.abs(cam.fov-(draw._fov||0))>.01){draw._fov=cam.fov;cam.updateProjectionMatrix()}
@@ -1789,7 +1893,10 @@ function goMenu(){st='menu';releaseWake();exitImmersive();reset();
   showPanel('pm');$('ov').style.display='flex'}
 $('bp-menu').onclick=goMenu;
 $('bg-bk').onclick=()=>showPanel(gfxBack);
-$('go').onclick=$('rt').onclick=startGame;
+$('rt').onclick=startGame;
+$('go').onclick=()=>{const tr=$('trans');tr.classList.add('on');
+  setTimeout(()=>{startGame();
+    setTimeout(()=>tr.classList.remove('on'),450)},1500)};
 $('blose-rst').onclick=startGame;
 $('blose-menu').onclick=goMenu;
 $('bj').onclick=()=>{applyCar();cards();$('sub').innerHTML=SUB0;showPanel('pc')};
