@@ -449,7 +449,7 @@ const spawn=(t,a)=>{
 
 // estado
 let msgT=0;
-let gfxBack='pm',prev=0,pendingScn=null,stuckD=0,curPanel='pm',introOpen=true,steerL=0,steerR=0,fcnt=0,snT=0,ctm=0,bo=0,zoneD=0,hc=0,rc=0,bi=0,slow=0,fl=0,spin=0,score=0,combo=1,comboT=0,rank=20,heat=1,hp=1,st='menu',d=0,p=3,v=0,lv=0,nit=1,bust=0,time=0,shake=0,camX=0,keys={},touch=0,touchOn=0,last=0,overDone=0,stuckT=0,rvWarn=0,btnSteer=0,touchGas=0,touchBrake=0,touchNitro=0,cityUntil=Infinity,farmFrom=Infinity,farmUntil=-Infinity,desertFrom=Infinity;
+let gfxBack='pm',prev=0,pendingScn=null,particlesReady=false,stuckD=0,curPanel='pm',introOpen=true,steerL=0,steerR=0,fcnt=0,snT=0,ctm=0,bo=0,zoneD=0,hc=0,rc=0,bi=0,slow=0,fl=0,spin=0,score=0,combo=1,comboT=0,rank=20,heat=1,hp=1,st='menu',d=0,p=3,v=0,lv=0,nit=1,bust=0,time=0,shake=0,camX=0,keys={},touch=0,touchOn=0,last=0,overDone=0,stuckT=0,rvWarn=0,btnSteer=0,touchGas=0,touchBrake=0,touchNitro=0,cityUntil=Infinity,farmFrom=Infinity,farmUntil=-Infinity,desertFrom=Infinity;
 const cops=[{m:cop,d:-45,p:3},{m:cop2,d:-90,p:3}],LV=[0,{c:[0xf2f2f2,0xffd24a,0x00e5ff]},{c:[0xd01818,0xffffff,0x111111]},{c:[0x15151a,0xff7a00,0xffffff]},{c:[0x7a3fb0,0xb6ff00,0xffffff]},{c:[0x2fae4f,0xffe600,0x111111]},{c:[0xff7a1a,0x1e5bff,0xffffff]},{c:[0x1e5bff,0xffffff,0xff7a1a]},{c:[0xffd21f,0x111111,0xd01818]},{c:[0x00a99d,0xff2ea6,0xffffff]},{c:[0xb8bcc4,0xd01818,0x1e5bff]},{c:[0x20303c,0xffd21f,0xffffff]},{c:[0x8a5a2b,0x111111,0xffd24a]},
 {c:[0x5b2a86,0x00e5ff,0xffffff]},{c:[0x0f6b4f,0xff7a1a,0x111111]},{c:[0xc0c8d0,0x7a3fb0,0xff2ea6]},
 {c:[0x7a1f1f,0xffd24a,0x111111]},{c:[0x144a8a,0xb6ff00,0xffffff]},{c:[0xe8e0d0,0xd01818,0x144a8a]},
@@ -1191,10 +1191,10 @@ function stepScenery(dt){updateIMVisibility();
 
 const O={gq:innerWidth<800?1:2,gd:1,gf:1,df:1,sn2:1,dn:1,snd:1,fs:1,aa:0};
 function reset(){bi=bo=0;zoneD=0;cityUntil=Infinity;farmFrom=Infinity;farmUntil=-Infinity;desertFrom=Infinity;resetCross();resetTunnels();d=0;p=3;v=0;lv=0;nit=1;bust=0;cops[0].d=-45;cops[1].d=-90;cops.forEach(c=>{c.p=3;c.m.visible=false});score=0;combo=1;comboT=0;rank=20;heat=1;hp=1;rv.d=250;rv.x=4.5;rv.o=0;setRv();slow=0;ctm=0;stuckT=0;rvWarn=0;rv.sn=rv.au=0;overDone=0;msgT=0;snT=0;fl=0;spin=0;hc=0;rc=0;keys={};btnSteer=touchGas=touchBrake=touchNitro=0;$('sir').style.opacity=0;obs.forEach(spawnO);itm.forEach((it,i)=>{it.d=560+i*220;it.x=[-9,-3,3,9][i%4];rk(it)});camX=3;shake=0;touch=0;touchOn=0;steerL=steerR=0;stuckD=0;tunDim=0;
-  try{clearTouch()}catch(e){}
-  try{doorPeds.forEach(q=>{q.st='wait';q.t=2+Math.random()*5;q.door=null})}catch(e){}
-  try{spk.forEach(q=>{q.l=0;q.m.visible=false})}catch(e){}
-  try{smokes.forEach(q=>{q.l=0;q.m.visible=false})}catch(e){}
+  clearTouch();
+  doorPeds.forEach(q=>{q.st='wait';q.t=2+Math.random()*5;q.door=null});
+  clearParticles();
+  draw._fov=0;stepTunnels._last=0;
   const maxT=[8,14,18][O.dn];traf.forEach(t=>{if(t.ix<maxT){t.m.visible=true;if(t.m.parent!==scene)scene.add(t.m);spawn(t,560)}else{t.m.visible=false;if(t.m.parent===scene)scene.remove(t.m);t.d=1e9;t.s=0}});
   bld.forEach(b=>{b.d=-20+b.slot*22+Math.random()*6;placeB(b)});
   lamps.forEach((l,i)=>{l.d=-20+(i>>1)*45;placeL(l)});trees.forEach((t,i)=>{t.d=-20+(i>>1)*14+Math.random()*6;placeT(t)});zoneBounds.length=0;pendingScn=null;setScn(0,true);resetScenery()}
@@ -1290,6 +1290,9 @@ function saveHs(){const sc=Math.round(score);if(sc>best&&sc>0){const el=$(st==='
   if(sc>0){hs.push({s:sc,r:rank||1,c:CARS[ci].n});hs.sort((a,b)=>b.s-a.s);hs=hs.slice(0,5)}best=hs[0]?hs[0].s:0;
   try{localStorage.setItem('sp_hs',JSON.stringify(hs))}catch(e){}showHs()}
 showHs();
+function clearParticles(){if(!particlesReady)return;
+  spk.forEach(q=>{q.l=0;q.m.visible=false});
+  smokes.forEach(q=>{q.l=0;q.m.visible=false})}
 const spk=[],spkGeo=new R.BoxGeometry(.12,.12,.12),spkMats=[new R.MeshBasicMaterial({color:0xffee90}),new R.MeshBasicMaterial({color:0xffa020})];for(let i=0;i<40;i++){const m=new R.Mesh(spkGeo,spkMats[i%3?1:0]);m.visible=false;scene.add(m);spk.push({m,v:new R.Vector3(),l:0})}
 function boom(x,y,z,n){for(const s of spk){if(n<=0)break;if(s.l>0)continue;n--;s.l=.5+Math.random()*.5;s.m.visible=true;s.m.position.set(x+(Math.random()-.5)*2,y,z);s.v.set((Math.random()-.5)*16,Math.random()*9+2,-v*.5+(Math.random()-.5)*10)}}
 function sparksUp(dt){for(const s of spk)if(s.l>0){s.l-=dt;s.v.y-=22*dt;s.m.position.addScaledVector(s.v,dt);if(s.l<=0||s.m.position.y<0){s.l=0;s.m.visible=false}}}
@@ -1306,6 +1309,7 @@ for(let i=0;i<90;i++){
   m.visible=false;scene.add(m);
   smokes.push({m,l:0,max:1,vx:0,vy:0,vz:0,s0:1});
 }
+particlesReady=true;
 let smokeAcc=0,smokeAccRv=0;
 function puff(x,y,z,vx,vz,big){
   const s=smokes.find(q=>q.l<=0);if(!s)return;
@@ -1423,8 +1427,9 @@ function stepInner(dt,drawIt=true,totalDt=dt){
     if(t.ix>=[8,14,18][O.dn]&&(t.d>1e8||dz0<-40||dz0>700)){t.m.visible=false;if(t.m.parent===scene)scene.remove(t.m);t.d=1e9;t.s=t.vs=0;continue}
     if(t.d>1e8){t.m.visible=false;if(t.m.parent===scene)scene.remove(t.m);if(time>(t.retry||0))spawn(t,560);continue}
     t.m.visible=true;if(t.m.parent!==scene)scene.add(t.m);
-    t.tlx=farmsAt(t.d)?(t.dir>0?3:-3):t.tlx;
-    if(!farmsAt(t.d)&&Math.abs(t.tlx)<9&&t.ix%2===0)t.tlx=t.dir>0?9:-9;
+    if(farmsAt(t.d)){t.tlx=t.dir>0?3:-3;t.inFarm=true}
+    else if(t.inFarm){t.inFarm=false;
+      if(t.ix%2===0)t.tlx=t.dir>0?9:-9}   // ao sair das Fazendas, pares voltam p/ fora
     t.lx+=(t.tlx-t.lx)*Math.min(1,dt*.7);
     const tLim=roadHalfAt(t.d)-1.4;t.x=Math.max(-tLim,Math.min(tLim,t.lx+t.off*(farmsAt(t.d)?.4:1)+t.wv*Math.sin(time*.8+t.ph)*(farmsAt(t.d)?.3:1)));
     let target=t.s0;
