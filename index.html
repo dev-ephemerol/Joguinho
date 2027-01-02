@@ -720,8 +720,12 @@ function placeX(b,bi){const r=Math.random();let w,h,l,c,off;
 const TL=420,trees=[],trunkGeo=new R.CylinderGeometry(.3,.4,3,6),trunkMat=new R.MeshLambertMaterial({color:0x5a3a1e}),coneGeo=new R.ConeGeometry(2.4,7,7);for(let i=0;i<60;i++){const g=new R.Group(),tm=new R.MeshLambertMaterial({color:0x2e7d32}),t=new R.Mesh(trunkGeo,trunkMat),c=new R.Mesh(coneGeo,tm);
   t.position.y=1.5;c.position.y=6;g.add(t,c);scene.add(g);trees.push({g,tm,s:i%2?1:-1,slot:i>>1,d:0})}
 function placeT(t,z=bz(t.d)){placeTInner(t,z);t.want=t.g.visible}
-function placeTInner(t,z){const ok=z&&z<4&&(z==2||(z==1?t.slot%3==0:t.slot%4==0))&&!(t.d<cityUntil&&nearCross(t.d,10));t.g.visible=!!ok;if(!ok)return;const s=.8+Math.random()*.9;
-  t.tm.color.set([0,0x3f8f3a,0x2e7d32,0x7a9a32][z]);t.g.scale.set(s,s,s);t.g.position.set(curve(t.d)+t.s*(W+4+Math.random()*(z==2?40:z==1?2.5:5)),0,-t.d)}
+function placeTInner(t,z){const ok=z&&z<4&&(z==2||(z==1?t.slot%3==0:t.slot%4==0))&&!(t.d<cityUntil&&nearCross(t.d,10))&&
+    !(typeof obs!=='undefined'&&obs.some(o=>o.st&&o.d<1e8&&Math.sign(o.x)===t.s&&Math.abs(o.d-t.d)<9));
+  t.g.visible=!!ok;if(!ok)return;const s=.8+Math.random()*.9;
+  t.tm.color.set([0,0x3f8f3a,0x2e7d32,0x7a9a32][z]);t.g.scale.set(s,s,s);
+  // no Campo, árvore atrás da cerca (que fica atrás do ponto de ônibus)
+  t.g.position.set(curve(t.d)+t.s*(W+(z==2?7:4)+Math.random()*(z==2?37:z==1?2.5:5)),0,-t.d)}
 function icon(k){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
   if(k==0){x.fillStyle='#ffd21f';x.strokeStyle='#8a5a00';x.lineWidth=5;x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?26:58;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath();x.fill();x.stroke()}
   else if(k==1){x.fillStyle='#111';x.beginPath();x.arc(0,0,56,0,7);x.fill();x.strokeStyle='#555';x.lineWidth=6;x.beginPath();x.arc(0,0,44,0,7);x.stroke();x.fillStyle='#b8bcc4';x.beginPath();x.arc(0,0,28,0,7);x.fill();x.fillStyle='#444';x.beginPath();x.arc(0,0,8,0,7);x.fill()}
@@ -733,9 +737,15 @@ const obs=[];for(let i=0;i<7;i++){const k=i<4?3:[0,2,1][i-4],T=T0[k],m=veh(T,i<4
     const tri=new R.Mesh(new R.ConeGeometry(.5,.8,3),new R.MeshBasicMaterial({color:0xff2020}));tri.position.set(0,.4,T.l/2+4);m.add(tri)}
   obs.push(o)}
 function spawnO(o){recolorVeh(o.m);o.hitCd=0;let okSpawn=false;
-  for(let k=0;k<14;k++){o.d=d+560+Math.random()*500;o.dir=Math.random()<.5?1:-1;o.x=o.dir*(farmsAt(o.d)?5.2:10);
+  for(let k=0;k<14;k++){o.d=d+560+Math.random()*500;o.dir=Math.random()<.5?1:-1;
+    // ônibus parado: na Cidade junto ao ponto; fora dela, no acostamento
+    // (antes do abrigo e da cerca), acompanhando a largura da pista
+    o.x=o.dir*(!o.k&&o.d>=cityUntil?roadHalfAt(o.d)+1.5:farmsAt(o.d)?5.2:10);
     if(o.k&&o.d<cityUntil)continue;                       // quebrado não aparece na cidade
     if(nearCross(o.d,26))continue;                       // nem em cima de transversal
+    if(!o.k&&trees.some(t=>t.want&&t.s===o.dir&&Math.abs(t.d-o.d)<9))continue;
+    if(!o.k&&typeof cacti!=='undefined'&&
+       cacti.some(c=>c.s===o.dir&&c.x<20&&Math.abs(c.d-o.d)<9))continue;
     if(!obs.some(q=>q!=o&&q.x==o.x&&Math.abs(q.d-o.d)<60)&&
        !(rank>0&&Math.abs(rv.d-o.d)<25)&&
        !traf.some(t=>t.d<1e8&&Math.abs(t.d-o.d)<18&&Math.abs(t.x-o.x)<3)){okSpawn=true;break}}
@@ -1384,11 +1394,11 @@ function updateFences(force){
       if(!vis){hideInst(fencePostIM,pi);
         hideInst(fenceRailIM,pi*2);hideInst(fenceRailIM,pi*2+1);continue}
       const col=z===3?0xe8e2d4:0x7a5a38;   // fazendas: cerca branca; campo: madeira
-      setInst(fencePostIM,pi,curve(dd)+s*(roadHalfAt(dd)+2.3),.65,-dd,
+      setInst(fencePostIM,pi,curve(dd)+s*(roadHalfAt(dd)+5.6),.65,-dd,
         -Math.atan(slope(dd)),1,1,1);
       fencePostIM.setColorAt(pi,_c.set(col));
       [.62,1.02].forEach((y,k)=>{
-        setInst(fenceRailIM,pi*2+k,curve(mid)+s*(roadHalfAt(mid)+2.3),y,-mid,
+        setInst(fenceRailIM,pi*2+k,curve(mid)+s*(roadHalfAt(mid)+5.6),y,-mid,
           -Math.atan(slope(mid)),1,1,FENCE_SEG+.4);
         fenceRailIM.setColorAt(pi*2+k,_c.set(col))});
     }});
@@ -1817,6 +1827,7 @@ function stepInner(dt,drawIt=true,totalDt=dt){
     else if(play&&Math.abs(dz)<hl&&Math.abs(t.x-p)<hw){lv=(p>t.x?1:-1)*Math.max(Math.abs(lv),7);p+=(p>t.x?1:-1)*7*dt;hit(.5)}
     else if(st==='menu'&&Math.abs(dz)<hl&&Math.abs(t.x-p)<hw)p+=(p>t.x?1:-1)*10*dt}
   for(const o of obs){o.hitCd=Math.max(0,(o.hitCd||0)-dt);if(o.d>1e8){if(bi>0&&time>(o.retry||0))spawnO(o);continue}if(o.d<d-40)spawnO(o);if(o.d>1e8)continue;if(o.hz)o.hz.color.set(Math.sin(time*8)>0?0xffa000:0x442200);
+    if(!o.k)o.x=o.dir*(o.d<cityUntil?10:roadHalfAt(o.d)+1.5);   // acostamento fora da Cidade
     if(play){const q=o.d-d,hl=o.len/2+2.25;if(Math.abs(q)<hl&&Math.abs(o.x-p)<o.w/2+1.05){v=0;const side=o.x>0?-1:1;
       p=Math.max(-lim,Math.min(lim,o.x+side*(o.w/2+1.9)));
       if(o.hitCd<=0){o.hitCd=1;shake=2.2;combo=1;comboT=0;
@@ -1919,7 +1930,9 @@ function draw(dt,nx){
   rv.m.visible=!prev;pos(rv.m,rv.d,rv.x);spinWheels(rv.m,rank>0?rv.s:0,dt);{const a=rv.au||0;aura.visible=a>0&&rank>0;if(aura.visible){const o=Math.min(1,a/1.5)*(.75+.25*Math.sin(time*10));ag.material.opacity=o;ar.material.opacity=o;const s=1+.15*Math.sin(time*8);ar.scale.set(s,1,s);aura.position.set(curve(rv.d)+rv.x,0,-rv.d)}}itm.forEach(it=>{it.m.visible=!prev;pos(it.m,it.d,it.x);it.m.position.y=2.4+Math.sin(time*3)*.3});
   traf.forEach(t=>{if(prev)t.m.visible=false;if(t.d>1e8)return;pos(t.m,t.d,t.x);if(t.dir<0)t.m.rotation.y+=Math.PI;spinWheels(t.m,t.s,dt)});
   obs.forEach(o=>{o.m.visible=!prev&&o.d<1e8;pos(o.m,o.d,o.x);if(o.dir<0)o.m.rotation.y+=Math.PI;
-    if(o.st){o.st.visible=!prev&&o.d<1e8;pos(o.st,o.d,o.dir*15.5);if(o.dir<0)o.st.rotation.y+=Math.PI}});
+    if(o.st){o.st.visible=!prev&&o.d<1e8;
+      pos(o.st,o.d,o.dir*(o.d<cityUntil?15.5:roadHalfAt(o.d)+4));   // abrigo atrás do ônibus
+      if(o.dir<0)o.st.rotation.y+=Math.PI}});
   drawCross(dt);
   ground.position.set(curve(d)+p,-.06,-d);
   camX+=(curve(d-9)+p-camX)*Math.min(1,6*dt);
