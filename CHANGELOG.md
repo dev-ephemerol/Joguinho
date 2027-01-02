@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.0.0
+- Campanha Blacklist com checkpoint: cada rival derrotado salva o progresso; perder tenta de novo contra o mesmo rival, nascendo direto no bioma dele.
+- Economia em CR: recompensa por rival derrotado e conversão dos pontos da corrida em CR ao terminar, ganhando ou perdendo.
+- Frota de 11 tipos de veículo do jogador (Furgão, Minivan, Hatch, Picape, Perua, Sedã, SUV, Muscle, Conversível, Tuner e Luxury), cada um com modelo 3D, cor fixa, rodas próprias e barras de performance. Só o Furgão começa desbloqueado; os demais são comprados com CR na garagem.
+- Oficina de upgrades: Motor, Turbo, Pneus e Tanque Nitroil, 5 níveis por carro.
+- Rival escala de 42 até ~78 m/s no #1, exigindo carros melhores e upgrades no fim da campanha.
+- Prestígio ao derrotar o #1: a Blacklist recomeça com rivais mais rápidos, mantendo carros e upgrades.
+- Progressão salva no navegador (`sp_prog`), com opção de reiniciar a carreira na garagem.
+
 ## v1.7.0
 - Batida em ônibus parado ou veículo quebrado zera a velocidade.
 - Sub-passos só na simulação; cenário, túneis, efeitos e HUD uma vez por quadro.
