@@ -574,15 +574,22 @@ function buildPlayerCar(kind){
         blue=B(0x1450e0),white=B(0xf5f5f5),lampH=B(0xeaf4ff),lampR=B(0xd01818);
   const box=(w,h,l,mat,x,y,z,rx=0,rz=0)=>{const m=new R.Mesh(boxGeo(w,h,l),mat);
     m.position.set(x,y,z);m.rotation.x=rx;m.rotation.z=rz;g.add(m);return m};
-  const wheel=(x,z,r,spokes)=>{
+  // rodas diferentes por tipo: Tuner 5 raios duplos finos grafite,
+  // Muscle 5 raios grossos cromados com pneu largo e mais borracha,
+  // Luxury 7 raios finos cromados com aro grande (perfil baixo)
+  const wheel=(x,z,r,style)=>{
+    const cfg={tuner:{tw:.34,rim:.68,bars:5,bw:.055,mat:M(0x3a3f47),hub:.18},
+      muscle:{tw:.44,rim:.56,bars:5,bw:.17,mat:chrome,hub:.27},
+      luxury:{tw:.32,rim:.74,bars:7,bw:.05,mat:chrome,hub:.16}}[style];
     const wg=new R.Group();wg.position.set(x,r,z);wg.rotation.order='YXZ';
-    const tire=new R.Mesh(new R.CylinderGeometry(r,r,.34,22).rotateZ(Math.PI/2),
+    const tire=new R.Mesh(new R.CylinderGeometry(r,r,cfg.tw,22).rotateZ(Math.PI/2),
       M(0x0c0c0e));wg.add(tire);
-    const rim=new R.Mesh(new R.CylinderGeometry(r*.66,r*.66,.36,22).rotateZ(Math.PI/2),
+    const rim=new R.Mesh(new R.CylinderGeometry(r*cfg.rim,r*cfg.rim,cfg.tw+.02,22).rotateZ(Math.PI/2),
       M(0x2a2d33));wg.add(rim);
-    for(let i=0;i<spokes;i++){const sp=new R.Mesh(boxGeo(.38,r*1.24,.1),chrome);
-      sp.rotation.x=i*Math.PI/spokes;wg.add(sp)}
-    const hub=new R.Mesh(new R.CylinderGeometry(r*.2,r*.2,.4,12).rotateZ(Math.PI/2),
+    for(let i=0;i<cfg.bars;i++){const sp=new R.Mesh(
+        boxGeo(cfg.tw+.04,r*cfg.rim*1.86,cfg.bw),cfg.mat);
+      sp.rotation.x=i*Math.PI/cfg.bars;wg.add(sp)}
+    const hub=new R.Mesh(new R.CylinderGeometry(r*cfg.hub,r*cfg.hub,cfg.tw+.06,12).rotateZ(Math.PI/2),
       chrome);wg.add(hub);
     g.add(wg);g.userData.wheels.push({m:wg,r,front:z<0});return wg};
   const arch=(x,z,r)=>{const m=new R.Mesh(new R.CircleGeometry(r*1.18,22),black);
@@ -600,14 +607,16 @@ function buildPlayerCar(kind){
         box(.02,.09,zl,blue,sd*(W/2+.006),.38,zc)});           // listra azul fina
       box(.02,.09,.3,blue,sd*(W/2+.006),.38,2.07);             // fina atrás do pneu
       box(.02,.2,.42,blue,sd*(W/2+.006),.78,2.02,-.5);         // corte azul traseiro
-      box(.36,.16,.06,lampH,sd*.72,.74,-2.33);                 // faróis retangulares
+      box(.44,.24,.05,black,sd*.72,.72,-2.345);                // moldura do farol
+      box(.36,.16,.06,lampH,sd*.72,.72,-2.36);                 // faróis retangulares
+      box(.3,.07,.05,B(0xff9a1a),sd*.72,.52,-2.36);            // setas âmbar
       box(.5,.18,.06,lampR,sd*.68,.76,2.33);
       box(.05,.05,.3,chrome,sd*(W/2+.02),.86,-.15);            // maçanetas
       box(.05,.05,.3,chrome,sd*(W/2+.02),.86,.75);
       box(.16,.05,.05,black,sd*(W/2+.05),1.02,-.85);
       box(.07,.18,.36,paint,sd*(W/2+.13),1.06,-.85);           // espelhos
       arch(sd*(W/2+.01),wz,r);arch(sd*(W/2+.01),-wz,r);
-      wheel(sd*(W/2-.12),wz,r,5);wheel(sd*(W/2-.12),-wz,r,5)});
+      wheel(sd*(W/2-.12),wz,r,'tuner');wheel(sd*(W/2-.12),-wz,r,'tuner')});
     box(1.0,.3,.07,black,0,.66,-2.33);                         // grade
     box(1.5,.22,.07,black,0,.38,-2.32);
     box(.56,.17,.05,white,0,.55,2.34);
@@ -619,20 +628,21 @@ function buildPlayerCar(kind){
     g.add(profileMesh([[-1.28,.96],[-.68,1.46],[.46,1.46],[1.12,.96]],1.76,glass,.04));
     box(1.64,.07,1.26,black,0,1.49,.11);
     [-.31,.31].forEach(x=>{                                    // listras brancas largas
-      box(.44,.035,1.62,white,x,1.08,-1.58);                   // capô
+      box(.44,.025,1.35,white,x,1.02,-1.45,-.09);              // capô (assentada na inclinação)
       box(.44,.035,1.14,white,x,1.545,.11);                    // teto (dentro do limite)
-      box(.44,.035,1.15,white,x,1.0,1.62);                     // porta-malas
-      box(.44,.5,.04,white,x,.7,2.42)});                       // traseira
+      box(.44,.025,1.1,white,x,1.045,1.7,.07);                 // porta-malas
+      box(.44,.14,.03,white,x,.94,2.45)});                     // topo da traseira
     [-1,1].forEach(sd=>{
       // friso lateral branco rente à lateral, parando nos para-lamas
       [[0,2.08],[2.18,.28]].forEach(([zc,zl])=>
         box(.02,.06,zl,white,sd*(W/2+.006),.78,zc));
       box(.52,.2,.06,B(0xfff2c0),sd*.68,.76,-2.43);            // faróis retangulares
+      box(.34,.07,.05,B(0xff9a1a),sd*.68,.58,-2.43);           // setas âmbar
       box(.48,.16,.04,lampR,sd*.56,.8,2.44);                   // faróis traseiros dentro da traseira
       box(.16,.05,.05,black,sd*(W/2+.05),1.06,-.9);
       box(.07,.18,.34,black,sd*(W/2+.13),1.1,-.9);
       arch(sd*(W/2+.01),wz,r);arch(sd*(W/2+.01),-wz,r);
-      wheel(sd*(W/2-.12),wz,r,5);wheel(sd*(W/2-.12),-wz,r,5)});
+      wheel(sd*(W/2-.16),wz,r,'muscle');wheel(sd*(W/2-.16),-wz,r,'muscle')});
     box(.9,.26,.07,black,0,.74,-2.43);
     box(1.6,.2,.07,black,0,.4,-2.42);
     box(W-.2,.1,.36,paint,0,1.08,2.2);                         // ducktail
@@ -642,16 +652,17 @@ function buildPlayerCar(kind){
     g.add(profileMesh([[-1.18,.8],[-.58,1.24],[.36,1.24],[1.08,.72]],1.8,glass,.04));
     box(1.68,.07,1.04,black,0,1.27,-.11);                      // teto preto
     [-1,1].forEach(sd=>{
-      box(.34,.05,.62,black,sd*.52,.93,-1.55,.06);             // entradas no capô
+      box(.34,.04,.62,black,sd*.52,.74,-1.55,-.11);            // entradas no capô (rentes)
       box(.04,.3,.8,black,sd*(W/2+.02),.62,-.55,-.5);          // entrada lateral (sem faixa branca)
-      box(.56,.15,.06,lampH,sd*.74,.7,-2.39,0,sd*-.18);        // faróis angulares
+      box(.54,.2,.05,black,sd*.72,.66,-2.16,.3,sd*-.15);       // moldura do farol
+      box(.5,.13,.06,lampH,sd*.72,.66,-2.18,.3,sd*-.15);       // faróis angulares no para-lama
       box(.72,.13,.06,lampR,sd*.66,.72,2.39);
       box(.16,.05,.05,paint,sd*(W/2+.05),.94,-.82);
       box(.07,.17,.34,paint,sd*(W/2+.14),.98,-.82);
       arch(sd*(W/2+.01),wz,r);arch(sd*(W/2+.01),-wz,r);
-      wheel(sd*(W/2-.12),wz,r,10);wheel(sd*(W/2-.12),-wz,r,10)});
-    box(1.25,.42,.08,black,0,.55,-2.39);                       // grade grande
-    box(1.7,.18,.07,black,0,.32,-2.38);
+      wheel(sd*(W/2-.12),wz,r,'luxury');wheel(sd*(W/2-.12),-wz,r,'luxury')});
+    box(.95,.34,.06,black,0,.44,-2.38,.35);                    // grade inclinada no nariz
+    box(1.5,.14,.06,black,0,.3,-2.4);                          // entrada inferior
     box(.56,.17,.05,white,0,.5,2.4);
     [-1,1].forEach(sd=>box(.1,.42,.12,black,sd*.7,1.02,2.08));
     box(W+.1,.07,.46,paint,0,1.28,2.08);                       // asa vermelha
@@ -1107,12 +1118,13 @@ const facadeTexCache=SHOP_TYPES.map(t=>facadeTex(t));
 const shopBodyIM=instMesh(boxGeo(1,1,1),lamWhite(),SHOP_N,[0]),
       shopAwnIM=instMesh(boxGeo(1,1,1),lamWhite(),SHOP_N,[0]),
       shopParkIM=instMesh(new R.PlaneGeometry(1,1).rotateX(-Math.PI/2),basicTint(new R.MeshBasicMaterial({color:0x333338})),SHOP_N,[0]),
+      // 3 instâncias por loja: fachada da frente + as duas laterais
       shopFacadeIMs=SHOP_TYPES.map((t,i)=>instMesh(new R.PlaneGeometry(1,1),
-        basicTint(new R.MeshBasicMaterial({map:facadeTexCache[i],side:R.DoubleSide})),SHOP_N,[0]));
+        basicTint(new R.MeshBasicMaterial({map:facadeTexCache[i],side:R.DoubleSide})),SHOP_N*3,[0]));
 for(let i=0;i<SHOP_N;i++)shops.push({s:i%2?1:-1,slot:i>>1,d:0});
 function placeShop(sh,i){
   const hide=()=>{hideInst(shopBodyIM,i);hideInst(shopAwnIM,i);hideInst(shopParkIM,i);
-    shopFacadeIMs.forEach(im=>hideInst(im,i));
+    shopFacadeIMs.forEach(im=>{hideInst(im,i);hideInst(im,i+SHOP_N);hideInst(im,i+2*SHOP_N)});
     if(sh.wasVis||biomeAt(sh.d)===0)touchIM(shopBodyIM,shopAwnIM,shopParkIM,...shopFacadeIMs);
     sh.wasVis=false};
   if(biomeAt(sh.d)!==0)return hide();
@@ -1123,10 +1135,16 @@ function placeShop(sh,i){
         ry=-Math.atan(slope(sh.d)),cx=curve(sh.d);
   setInst(shopBodyIM,i,cx+s*(front+dep/2),h/2,-sh.d,ry,dep,h,len);
   shopBodyIM.setColorAt(i,_c.set(mall?0xb9c4cc:[0xd8cfc0,0xcbb59a,0xb9c2cc,0xd9c9a8,0xc4b8d8][Math.random()*5|0]));
-  const ti=mall?MALL_TI+(Math.random()*2|0):Math.random()*MALL_TI|0;
-  shopFacadeIMs.forEach((im,k)=>{if(k===ti)
+  // tipo distribuído por slot: logos sorteados na abertura, sem repetir na vizinha
+  const ti=mall?MALL_TI+((sh.slot+(s>0?1:0))%2):(sh.slot*5+(s>0?9:0))%MALL_TI;
+  const cos=Math.cos(ry),sin=Math.sin(ry);
+  shopFacadeIMs.forEach((im,k)=>{if(k===ti){
     setInst(im,i,cx+s*(front-.14),h/2,-sh.d,ry+(s>0?-Math.PI/2:Math.PI/2),len,h,1);
-    else hideInst(im,i)});
+    // laterais com fachada também (não fica parede lisa vista de ângulo)
+    [1,-1].forEach((e,j)=>{const lx=s*(front+dep/2),lz=e*(len/2+.06);
+      setInst(im,i+(j+1)*SHOP_N,cx+lx*cos+lz*sin,h/2,-sh.d-lx*sin+lz*cos,
+        ry+(e>0?0:Math.PI),dep,h,1)});
+  }else{hideInst(im,i);hideInst(im,i+SHOP_N);hideInst(im,i+2*SHOP_N)}});
   if(mall){hideInst(shopAwnIM,i);
     setInst(shopParkIM,i,cx+s*19.5,.03,-sh.d,ry,9,1,len)}       // estacionamento na frente
   else{hideInst(shopParkIM,i);
