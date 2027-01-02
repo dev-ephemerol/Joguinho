@@ -283,11 +283,11 @@ for(let i=0;i<SL*2;i++){const m=new R.Mesh(bgeo.clone(),bmat);scene.add(m);bld.p
 function nearCross(dd,m){const r=((dd-180)%180+180)%180;return Math.min(r,180-r)<m}
 function placeB(b,z=bz(b.d)){placeBInner(b,z);b.want=b.m.visible}
 function placeBInner(b,z){b.m.material=bmats[Math.random()*4|0];b.m.visible=true;hideEntrance(b);
-  if(b.d<cityUntil&&nearCross(b.d,20)){b.m.visible=false;return}
+  if(b.d<cityUntil&&nearCross(Math.round((b.d+20)/22)*22-20,32)){b.m.visible=false;return}
   if(z===4&&tunnels.some(t=>b.d>t.start-30&&b.d<t.start+TUN_LEN+30)){b.m.visible=false;return}
   if(z)return placeX(b,z);
   if(b.slot%2){b.m.visible=false;return}   // vão entre prédios: aqui entra a loja
-  const bd=Math.round((b.d+20)/22)*22-20,w=12+Math.random()*8,h=14+Math.random()*46,l=18+Math.random()*3,
+  const bd=Math.round((b.d+20)/22)*22-20,w=12+Math.random()*8,h=14+Math.random()*46,l=17+Math.random()*3,
         front=21+Math.random()*3,off=front+w/2;
   b.m.scale.set(w,h,l);uvFix(b,w,h,l);b.m.position.set(curve(bd)+b.s*off,h/2,-bd);
   b.m.rotation.y=-Math.atan(slope(bd));
@@ -300,7 +300,8 @@ for(let i=0;i<24;i++){const g=new R.Group(),p=new R.Mesh(pg,pm);p.position.y=4.5
   const s=new R.Sprite(lampSprMat);s.scale.set(7,7,1);s.position.set(0,9.2,0);g.add(s);
   scene.add(g);lamps.push({g,s:i%2?1:-1,d:0,sp:s})}
 const placeL=l=>{placeLInner(l);l.want=l.g.visible};
-const placeLInner=l=>{l.g.visible=bz(l.d)<2&&!(l.d<cityUntil&&nearCross(l.d,9));l.g.position.set(curve(l.d)+l.s*(W+1.6),0,-l.d);l.sp.position.x=-l.s*1.4};
+const placeLInner=l=>{l.g.visible=bz(l.d)<2&&!(l.d<cityUntil&&nearCross(l.d,9))&&
+  !(typeof news!=='undefined'&&news.some(nw=>nw.s===l.s&&Math.abs(nw.d-l.d)<4));l.g.position.set(curve(l.d)+l.s*(W+1.6),0,-l.d);l.sp.position.x=-l.s*1.4};
 
 // cache de geometrias e materiais comuns (evita milhares de buffers iguais)
 const GEO_CACHE={},boxGeo=(w,h,l)=>GEO_CACHE[w+','+h+','+l]||(GEO_CACHE[w+','+h+','+l]=new R.BoxGeometry(w,h,l));
@@ -602,13 +603,14 @@ function placeX(b,bi){const r=Math.random();let w,h,l,c,off;
   if(bi==1){w=7+r*5;h=5+Math.random()*4;l=8+Math.random()*5;off=W+7+Math.random()*12;c=[0xd9c9a8,0xb9805a,0xc9d4d8,0x9aa8b8][Math.random()*4|0]}
   else if(bi==2){b.m.visible=false;return}
   else if(bi==3){if(b.slot%3){b.m.visible=false;return}w=14;h=9;l=16;off=W+14+Math.random()*10;c=0xa8322a}
-  else{w=8+r*14;h=8+Math.random()*26;l=10+Math.random()*10;off=W+10+Math.random()*16;c=[0xb5703c,0x9a5a30,0xc08a52][Math.random()*3|0]}
+  else{if(typeof stations!=='undefined'&&stations.some(st=>st.s===b.s&&Math.abs(st.d-b.d)<26)){b.m.visible=false;return}
+    w=8+r*14;h=8+Math.random()*26;l=10+Math.random()*10;off=W+10+Math.random()*16;c=[0xb5703c,0x9a5a30,0xc08a52][Math.random()*3|0]}
   b.m.rotation.y=0;b.mc=b.mc||new R.MeshLambertMaterial();b.mc.color.set(c);const mp=[0,HT,0,BN,RK][bi]||null;if(b.mc.map!==mp){b.mc.map=mp;b.mc.needsUpdate=true}b.m.material=b.mc;b.m.scale.set(w,h,l);uvFix(b,w,h,l,bi==1?8:16);b.m.position.set(curve(b.d)+b.s*(off+w/2),h/2,-b.d)}
 const TL=420,trees=[],trunkGeo=new R.CylinderGeometry(.3,.4,3,6),trunkMat=new R.MeshLambertMaterial({color:0x5a3a1e}),coneGeo=new R.ConeGeometry(2.4,7,7);for(let i=0;i<60;i++){const g=new R.Group(),tm=new R.MeshLambertMaterial({color:0x2e7d32}),t=new R.Mesh(trunkGeo,trunkMat),c=new R.Mesh(coneGeo,tm);
   t.position.y=1.5;c.position.y=6;g.add(t,c);scene.add(g);trees.push({g,tm,s:i%2?1:-1,slot:i>>1,d:0})}
 function placeT(t,z=bz(t.d)){placeTInner(t,z);t.want=t.g.visible}
 function placeTInner(t,z){const ok=z&&z<4&&(z==2||(z==1?t.slot%3==0:t.slot%4==0))&&!(t.d<cityUntil&&nearCross(t.d,10));t.g.visible=!!ok;if(!ok)return;const s=.8+Math.random()*.9;
-  t.tm.color.set([0,0x3f8f3a,0x2e7d32,0x7a9a32][z]);t.g.scale.set(s,s,s);t.g.position.set(curve(t.d)+t.s*(W+4+Math.random()*(z==2?40:20)),0,-t.d)}
+  t.tm.color.set([0,0x3f8f3a,0x2e7d32,0x7a9a32][z]);t.g.scale.set(s,s,s);t.g.position.set(curve(t.d)+t.s*(W+4+Math.random()*(z==2?40:z==1?2.5:5)),0,-t.d)}
 function icon(k){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
   if(k==0){x.fillStyle='#ffd21f';x.strokeStyle='#8a5a00';x.lineWidth=5;x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?26:58;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath();x.fill();x.stroke()}
   else if(k==1){x.fillStyle='#111';x.beginPath();x.arc(0,0,56,0,7);x.fill();x.strokeStyle='#555';x.lineWidth=6;x.beginPath();x.arc(0,0,44,0,7);x.stroke();x.fillStyle='#b8bcc4';x.beginPath();x.arc(0,0,28,0,7);x.fill();x.fillStyle='#444';x.beginPath();x.arc(0,0,8,0,7);x.fill()}
@@ -1015,15 +1017,15 @@ function placeShop(sh,i){
     sh.wasVis=false};
   if(biomeAt(sh.d)!==0)return hide();
   const mall=(sh.slot+(sh.s>0?3:0))%6===3;   // centro comercial alterna o lado
-  const len=mall?20:18+Math.random()*3;
-  if(nearCross(sh.d,9.5+len/2))return hide();            // não invade a rua transversal
+  const len=mall?19:17+Math.random()*2;
+  if(nearCross(sh.d,30))return hide();                   // não invade esquina/transversal
   const h=mall?10:5.5+Math.random()*2.5,dep=mall?10:8,front=mall?24:21.5,s=sh.s,
         ry=-Math.atan(slope(sh.d)),cx=curve(sh.d);
   setInst(shopBodyIM,i,cx+s*(front+dep/2),h/2,-sh.d,ry,dep,h,len);
   shopBodyIM.setColorAt(i,_c.set(mall?0xb9c4cc:[0xd8cfc0,0xcbb59a,0xb9c2cc,0xd9c9a8,0xc4b8d8][Math.random()*5|0]));
   const ti=mall?MALL_TI+(Math.random()*2|0):Math.random()*MALL_TI|0;
   shopFacadeIMs.forEach((im,k)=>{if(k===ti)
-    setInst(im,i,cx+s*(front-.06),h/2,-sh.d,ry+(s>0?-Math.PI/2:Math.PI/2),len,h,1);
+    setInst(im,i,cx+s*(front-.14),h/2,-sh.d,ry+(s>0?-Math.PI/2:Math.PI/2),len,h,1);
     else hideInst(im,i)});
   if(mall){hideInst(shopAwnIM,i);
     setInst(shopParkIM,i,cx+s*19.5,.03,-sh.d,ry,9,1,len)}       // estacionamento na frente
@@ -1037,6 +1039,12 @@ const XSHOP_N=24,XBLD_N=48;   // 6 cruzamentos × 4 quadrantes (loja de esquina 
 const xShopBodyIM=instMesh(boxGeo(1,1,1),lamWhite(),XSHOP_N,[0]),
       xShopAwnIM=instMesh(boxGeo(1,1,1),lamWhite(),XSHOP_N,[0]),
       xShopFacadeIMs=SHOP_TYPES.slice(0,MALL_TI).map((t,i)=>instMesh(new R.PlaneGeometry(1,1),
+        basicTint(new R.MeshBasicMaterial({map:facadeTexCache[i],side:R.DoubleSide})),XSHOP_N,[0])),
+      xShopFacade2IMs=SHOP_TYPES.slice(0,MALL_TI).map((t,i)=>instMesh(new R.PlaneGeometry(1,1),
+        basicTint(new R.MeshBasicMaterial({map:facadeTexCache[i],side:R.DoubleSide})),XSHOP_N,[0])),
+      xShopFacade3IMs=SHOP_TYPES.slice(0,MALL_TI).map((t,i)=>instMesh(new R.PlaneGeometry(1,1),
+        basicTint(new R.MeshBasicMaterial({map:facadeTexCache[i],side:R.DoubleSide})),XSHOP_N,[0])),
+      xShopFacade4IMs=SHOP_TYPES.slice(0,MALL_TI).map((t,i)=>instMesh(new R.PlaneGeometry(1,1),
         basicTint(new R.MeshBasicMaterial({map:facadeTexCache[i],side:R.DoubleSide})),XSHOP_N,[0])),
       xBldIMs=bmats.map(m=>{const c=m.clone();c.map=m.map.clone();
         c.map.wrapS=c.map.wrapT=R.RepeatWrapping;c.map.repeat.set(2.5,5);
@@ -1053,6 +1061,9 @@ function placeCrossFrontage(){
     for(const sx of[-1,1])for(const sz of[-1,1]){
       if(!vis){hideInst(xShopBodyIM,sIdx);hideInst(xShopAwnIM,sIdx);
         xShopFacadeIMs.forEach(im=>hideInst(im,sIdx));
+        xShopFacade2IMs.forEach(im=>hideInst(im,sIdx));
+        xShopFacade3IMs.forEach(im=>hideInst(im,sIdx));
+        xShopFacade4IMs.forEach(im=>hideInst(im,sIdx));
         xEntranceIMs.forEach(im=>{hideInst(im,bIdx);hideInst(im,bIdx+1)});
         xBldIMs.forEach(im=>{hideInst(im,bIdx);hideInst(im,bIdx+1)});
         sIdx++;bIdx+=2;continue}
@@ -1065,6 +1076,19 @@ function placeCrossFrontage(){
       [x,z]=W2(sx*27,sz*(15.5-dep/2-.06));
       xShopFacadeIMs.forEach((im,k)=>{if(k===ti)
         setInst(im,sIdx,x,h/2,z,ry+(sz>0?Math.PI:0),len,h,1);else hideInst(im,sIdx)});
+      // fachada também na lateral voltada para a pista principal (loja de esquina)
+      [x,z]=W2(sx*(27-len/2-.14),sz*15.5);
+      xShopFacade2IMs.forEach((im,k)=>{if(k===ti)
+        setInst(im,sIdx,x,h/2,z,ry+(sx>0?-Math.PI/2:Math.PI/2),dep,h,1);
+        else hideInst(im,sIdx)});
+      [x,z]=W2(sx*27,sz*(15.5+dep/2+.14));
+      xShopFacade3IMs.forEach((im,k)=>{if(k===ti)
+        setInst(im,sIdx,x,h/2,z,ry+(sz>0?0:Math.PI),len,h,1);
+        else hideInst(im,sIdx)});
+      [x,z]=W2(sx*(27+len/2+.14),sz*15.5);
+      xShopFacade4IMs.forEach((im,k)=>{if(k===ti)
+        setInst(im,sIdx,x,h/2,z,ry+(sx>0?Math.PI/2:-Math.PI/2),dep,h,1);
+        else hideInst(im,sIdx)});
       [x,z]=W2(sx*27,sz*(15.5-dep/2-.8));
       setInst(xShopAwnIM,sIdx,x,3.05,z,ry,len*.92,.14,1.7);
       xShopAwnIM.setColorAt(sIdx,_c.set(SHOP_TYPES[ti][1]));
@@ -1082,7 +1106,7 @@ function placeCrossFrontage(){
         bIdx++});
     }
   }
-  touchIM(xShopBodyIM,xShopAwnIM,...xShopFacadeIMs,...xBldIMs,...xEntranceIMs)}
+  touchIM(xShopBodyIM,xShopAwnIM,...xShopFacadeIMs,...xShopFacade2IMs,...xShopFacade3IMs,...xShopFacade4IMs,...xBldIMs,...xEntranceIMs)}
 function stepCrossFrontage(){
   let key=biomeAt(d+600)===0?1:0;
   for(let i=0;i<crosses.length;i++)
@@ -1243,7 +1267,9 @@ const cactusTrunkIM=instMesh(cactusTrunkGeo,lamWhite(),CACT_N,[4]),
       cactusArmHIM=instMesh(cactusArmHGeo,lamWhite(),CACT_N*2,[4]);
 for(let i=0;i<CACT_N;i++)cacti.push({d:0,s:1,x:24,h:3,rot:0,arms:2});
 function placeCactus(c,i){
-  if(biomeAt(c.d)!==4||inTunnel(c.d,15)){
+  if(biomeAt(c.d)!==4||inTunnel(c.d,15)||
+     stations.some(st=>st.s===c.s&&Math.abs(st.d-c.d)<22&&c.x<48)||
+     bld.some(b=>b.m.visible&&b.s===c.s&&Math.abs(b.d-c.d)<14&&c.x<52)){
     hideInst(cactusTrunkIM,i);hideInst(cactusArmVIM,i*2);hideInst(cactusArmVIM,i*2+1);
     hideInst(cactusArmHIM,i*2);hideInst(cactusArmHIM,i*2+1);
     return touchIM(cactusTrunkIM,cactusArmVIM,cactusArmHIM)}
